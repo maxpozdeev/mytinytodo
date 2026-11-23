@@ -32,8 +32,10 @@ class AuthController extends ApiController {
 
         $db = DBConnection::instance();
         $u = $db->sqa("SELECT id,username,pwhash,pwtoken FROM {$db->prefix}users WHERE username=?", [$username]);
-        if (!$u)
+        if (!$u) {
+            $t['error'] = __('invalidUsernameOrPassword', true);
             return $t;
+        }
 
         if ( isPasswordEqualsToHash($password, $u['pwhash'] ) ) {
             updateSessionLogged(true, $u);
