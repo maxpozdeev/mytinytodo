@@ -1743,8 +1743,8 @@ li.mtt-item-hidden { display:none; }
   justify-content: center;
 }
 #modal .modal-box {
-  min-width: 350px;
-  max-width: 1100px; /* same as #mtt */
+  min-width: min(90%,350px);
+  max-width: min(90%,1100px); /* same as #mtt */
   border: 1px solid var(--color-menu-border);
   background: var(--color-bg);
   box-shadow: var(--color-popup-shadow);
