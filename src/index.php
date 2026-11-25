@@ -45,6 +45,9 @@ function parseRoute(string $path)
     else if ($path === '/new-password') {
         page_new_password();
     }
+    else if ($path === '/manifest') {
+        page_manifest();
+    }
     else if (preg_match("#^/@([^/]+)(.*)#", $path, $m)) {
         handleUser($m[1], $m[2]);
     }
@@ -266,6 +269,55 @@ function page_tasks()
     require_once(MTT_THEME_PATH. 'header.php');
     require_once(MTT_THEME_PATH. 'tasks.php');
     require_once(MTT_THEME_PATH. 'footer.php');
+}
+
+/*
+    Web app manifest (PWA)
+*/
+function page_manifest()
+{
+    $uri = get_unsafe_mttinfo('uri');
+    $title = get_unsafe_mttinfo('title');
+    $shortTitle = trim($title);
+    if (mb_strlen($shortTitle) > 12) {
+        $shortTitle = mb_substr($shortTitle, 0, 12);
+    }
+    if ($shortTitle === '') {
+        $shortTitle = 'myTinyTodo';
+    }
+    $themeUrl = get_unsafe_mttinfo('theme_url');
+    $manifest = [
+        'id' => $uri,
+        'name' => $title,
+        'short_name' => $shortTitle,
+        'description' => 'myTinyTodo',
+        'lang' => Config::get('lang'),
+        'start_url' => $uri,
+        'scope' => $uri,
+        'display' => 'standalone',
+        'icons' => [
+            [
+                'src' => $themeUrl. 'images/icon-192.png',
+                'sizes' => '192x192',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => $themeUrl. 'images/icon-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'any',
+            ],
+            [
+                'src' => $themeUrl. 'images/icon-maskable-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+                'purpose' => 'maskable',
+            ],
+        ],
+    ];
+    header('Content-type: application/manifest+json; charset=utf-8');
+    echo json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE ). "\n";
 }
 
 function page_reset()

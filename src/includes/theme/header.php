@@ -8,9 +8,13 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
   <title><?php mttinfo('title'); ?></title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" sizes="192x192" href="<?php mttinfo('theme_url'); ?>images/icon-192.png">
   <link rel="apple-touch-icon" type="image/png" sizes="192x192" href="<?php mttinfo('theme_url'); ?>images/icon-192.png">
+  <link rel="manifest" href="<?php mtturl('manifest'); ?>">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="<?php mttinfo('title'); ?>">
   <link rel="stylesheet" type="text/css" href="<?php mttinfo('theme_url'); ?>style.css?v=<?php filever('theme', 'style.css'); ?>" media="all">
   <link rel="stylesheet" type="text/css" href="<?php mttinfo('theme_url'); ?>markdown.css?v=<?php filever('theme', 'markdown.css'); ?>" media="all">
   <?php if (get_mttinfo('appearance') == 'system'): ?>
