@@ -1394,7 +1394,8 @@ const mtt = window.mytinytodo = {
     {
         list = list || curList;
         if (list === undefined) return '';
-        return mtt.mttUrl + 'feed.php?list=' + list.id;
+        const sep = mtt.routerPrefix.indexOf('?') === -1 ? '?' : '&';
+        return new URL(mtt.routerPrefix + 'rss' + sep + 'list=' + list.id, window.location.href).href;
     },
 
     urlForSettings: function(json = 0)

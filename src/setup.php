@@ -13,8 +13,8 @@
 // Can be used to upgrade database from myTinyTodo v1.7 or later
 $lastVer = '2.0';
 
-if (PHP_VERSION_ID < 70400) {
-    die("PHP 7.4 or above is required");
+if (PHP_VERSION_ID < 80100) {
+    die("PHP 8.1 or above is required");
 }
 
 if (getenv('MTT_ENABLE_DEBUG') == 'YES') {
@@ -24,7 +24,7 @@ if (getenv('MTT_ENABLE_DEBUG') == 'YES') {
 else {
     set_exception_handler('myExceptionHandler');
     define('MTT_DEBUG', false);
-    #ini_set('zend.exception_ignore_args', 1); // php 7.4+
+    #ini_set('zend.exception_ignore_args', 1);
 }
 
 if (!defined('MTTPATH')) define('MTTPATH', dirname(__FILE__) .'/');

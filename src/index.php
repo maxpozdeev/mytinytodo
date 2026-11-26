@@ -7,91 +7,19 @@
 
 
 $checkDbExists = true; #TODO: only index page?
+$mttDeferRequestContext = true;
 require_once('./init.php');
 
+$route = resolveRoute(getIndexPath());
+initRequestContext($route);
 
-if ( access_token() == '' ) {
+if ($route->token && access_token() == '') {
     update_token();
 }
 
-parseRoute( getIndexPath() );
+dispatchRoute($route);
 
 MTTNotificationCenter::postDidFinishRequestNotification();
-
-
-
-function parseRoute(string $path)
-{
-    if ($path === '/') {
-        // if (is_logged()) {
-        //     # redirect to /@<username> ?
-        //     redirectExit(get_user_router_url(''));
-        // }
-        if (!is_logged()) {
-            redirectHeader(routerMakeUrl('login', ['ret'=>'home']));
-            return;
-        }
-        page_tasks();
-    }
-    else if ($path === '/login') {
-        if (is_logged()) {
-            redirectHeader( routerMakeUserUrl() );
-            return;
-        }
-        page_login();
-    }
-    else if ($path === '/reset') {
-        page_reset();
-    }
-    else if ($path === '/new-password') {
-        page_new_password();
-    }
-    else if ($path === '/manifest') {
-        page_manifest();
-    }
-    else if (preg_match("#^/@([^/]+)(.*)#", $path, $m)) {
-        handleUser($m[1], $m[2]);
-    }
-    else if (preg_match("#^/settings/([^/]+)$#", $path, $m)) {
-        handleUserSettings($m[1]);
-    }
-    else if (preg_match("#^/controlpanel/([^/]+)/?(.*)$#", $path, $m)) {
-        handleControlPanel($m[1], $m[2]);
-    }
-    else {
-        page_404();
-    }
-}
-
-function getIndexPath(): string
-{
-    if (!MTT_USE_REWRITE || isset($_GET['p'])) {
-        if (isset($_GET['p'])) {
-            $path = $_GET['p'];
-            if ($path === '' || $path[0] !== '/')
-                return '/'. $path;
-            return $path;
-        }
-        else if ('' !== ($_SERVER['QUERY_STRING'] ?? '')) {
-            return '/go'; #hack
-        }
-        return '/';
-    }
-    $path = $_SERVER['REQUEST_URI'] ?? '';
-    if (false !== $p = strpos($path, '?')) {
-        $path = substr($path, 0, $p);
-    }
-    $uri = get_unsafe_mttinfo('uri');
-    # uri is smth like '/' or '/mtt/'
-    # strip the uri prefix from the path
-    if ($path !== '' && 0 === strncmp($path, $uri, strlen($uri))) {
-        $path = substr($path, strlen($uri) -1);
-    }
-    if ($path === '/index.php') {
-        return '/';
-    }
-    return $path;
-}
 
 /*
     MTTVars::$requestedUserId and MTTVars::$requestedUsername must be already set
@@ -262,6 +190,26 @@ function page_500()
     print "<h1>Error. See details in logs.</h1>";
 }
 
+function handleHomeRoute(): void
+{
+    if (!is_logged()) {
+        redirectHeader(routerMakeUrl('login', ['ret' => 'home']));
+        return;
+    }
+    page_tasks();
+}
+
+
+function handleLoginRoute(): void
+{
+    if (is_logged()) {
+        redirectHeader(routerMakeUserUrl());
+        return;
+    }
+    page_login();
+}
+
+
 function page_login()
 {
     require_once(MTT_THEME_PATH. 'header.php');
@@ -324,6 +272,42 @@ function page_manifest()
     header('Content-type: application/manifest+json; charset=utf-8');
     echo json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE ). "\n";
 }
+/*
+    RSS feed of a list
+*/
+function page_rss()
+{
+    require_once(MTTINC. 'class.rss.php');
+
+    $listParam = _get('list');
+    $listId = is_string($listParam) ? (int) $listParam : 0;
+
+    $list = (new ListRepo(DBConnection::instance()))->findRealListById($listId);
+    if (!$list) {
+        http_response_code(404);
+        print "No list found.";
+        return;
+    }
+
+    $keyParam = _get('key');
+    $key = is_string($keyParam) ? trim($keyParam) : '';
+
+    if (!canReadList($list, $key)) {
+        http_response_code(403);
+        print "Access denied.";
+        return;
+    }
+
+    $feedParam = _get('feed');
+    $feedType = is_string($feedParam) ? $feedParam : '';
+
+    $taskRepo = new TaskRepo(DBConnection::instance());
+    $feed = new MTTRSSFeed($list, $taskRepo, $key);
+    $feed->feedType($feedType);
+    $feed->print();
+}
+
+
 
 function page_reset()
 {

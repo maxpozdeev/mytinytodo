@@ -6,15 +6,21 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-if (PHP_VERSION_ID < 70400) {
-    die("PHP 7.4 or above is required");
+if (PHP_VERSION_ID < 80100) {
+    die("PHP 8.1 or above is required");
 }
 
 
-if(!defined('MTTINC'))  define('MTTINC', MTTPATH. 'includes/');
-if(!defined('MTT_CONTENT_PATH')) define('MTT_CONTENT_PATH', MTTPATH. 'content/');
+if (!defined('MTTINC'))
+    define('MTTINC', MTTPATH. 'includes/');
+if (!defined('MTT_CONTENT_PATH'))
+    define('MTT_CONTENT_PATH', MTTPATH. 'content/');
 
 requireConfig();
+
+require_once(MTTINC. 'class.env.php');
+Env::init();
+$env = Env::instance();
 
 if (!defined('MTT_THEME')) {
     define('MTT_THEME', 'theme');
@@ -24,29 +30,28 @@ else {
     define('MTT_THEME_PATH', MTT_CONTENT_PATH. MTT_THEME. '/');
 }
 
+// TODO: legacy constants for not yet migrated code and extensions.
+// Environment settings must be defined in config.php; defaults live in Env.
 if (!defined('MTT_USE_REWRITE')) {
-    define('MTT_USE_REWRITE', false);
+    define('MTT_USE_REWRITE', $env->useRewrite());
+}
+if (!defined('MTT_DEBUG')) {
+    define('MTT_DEBUG', $env->isDebug());
+}
+if (!defined('MTT_MULTIUSER')) {
+    define('MTT_MULTIUSER', $env->isMultiuser() ? 1 : 0);
 }
 
-if (getenv('MTT_ENABLE_DEBUG') == 'YES' || (defined('MTT_DEBUG') && MTT_DEBUG) ) {
-    if (!defined('MTT_DEBUG')) define('MTT_DEBUG', true);
+if ($env->isDebug()) {
     error_reporting(E_ALL);
     ini_set('display_errors', '1');
     ini_set('log_errors', '1');
-}
-else {
-    //ini_set('display_errors', '0');
-    //ini_set('log_errors', '1');
-    if (!defined('MTT_DEBUG')) define('MTT_DEBUG', false);
-}
-
-if (!defined('MTT_MULTIUSER')) {
-    define('MTT_MULTIUSER', 1);
 }
 
 require_once(MTTINC. 'vars.php');
 require_once(MTTINC. 'common.php');
 require_once(MTTINC. 'classes.php');
+require_once(MTTINC. 'router.php');
 require_once(MTTINC. 'class.dbconnection.php');
 require_once(MTTINC. 'class.config.php');
 require_once(MTTINC. 'class.lang.php');

@@ -6,45 +6,20 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-$dontStartSession = 1;
-require_once('./init.php');
-
-$listId = (int)_get('list');
-
-$listRepo = new ListRepo(DBConnection::instance());
-$list = $listRepo->findRealListById($listId);
-
-if (!$list) {
-    if (is_logged())
-        die("No list found.");
-    else
-        die("Access denied.");
-}
-
-if (!canReadList($list, trim(_get('key')))) {
-    die("Access denied.");
-}
-
-$feedType = _get('feed');
-$taskRepo = new TaskRepo(DBConnection::instance());
-
-$feed = new MTTRSSFeed($list, $taskRepo);
-$feed->feedType($feedType);
-$feed->print();
-
-
 class MTTRSSFeed
 {
     protected TaskRepo $taskRepo;
     protected TaskList $list;
+    protected string $feedKey;
     protected array $feedData = [];
     /** @var object{task:Task,field:string}[] */
     protected array $data = [];
 
-    function __construct(TaskList $list, TaskRepo $repo)
+    function __construct(TaskList $list, TaskRepo $repo, string $feedKey = '')
     {
         $this->list = $list;
         $this->taskRepo = $repo;
+        $this->feedKey = $feedKey;
     }
 
     function feedType(string $feedType)
@@ -74,8 +49,13 @@ class MTTRSSFeed
             $this->addData('d_created', 0);
         }
 
-        $this->feedData['_feed_title'] = sprintf($lang->get('feed_title'), $this->list->name) . ' - '. $this->feedData['_feed_descr'];
-        $this->feedData['_feed_link'] = get_unsafe_mttinfo('mtt_url'). "feed.php?list={$this->list->id}&feed=$feedType";
+        $this->feedData['_feed_title'] = sprintf($lang->get('feed_title'), $this->list->name). ' - '. $this->feedData['_feed_descr'];
+
+        $params = ['list' => $this->list->id, 'feed' => $feedType];
+        if ($this->feedKey !== '') {
+            #$params['key'] = $this->feedKey; # ??
+        }
+        $this->feedData['_feed_link'] = routerMakeUrl('rss', $params, true);
         $this->feedData['_feed_type'] = $feedType;
         htmlarray_ref($this->feedData);
     }
@@ -168,4 +148,5 @@ class MTTRSSFeed
         header("Content-type: text/xml; charset=utf-8");
         print $s;
     }
+
 }

@@ -142,7 +142,7 @@ class Config
             }
             # validate session signature
             # all sessions of a user will be invalid if password changed
-            if (!isValidSignature($_SESSION['sign'], session_id(), $user->pwtoken, defined('MTT_SALT') ? MTT_SALT : '')) {
+            if (!isValidSignature($_SESSION['sign'], session_id(), $user->pwtoken, Env::instance()->salt())) {
                 MTTVars::$isSessionInvalid = true; //used like readonly flag (if set any value)
                 return;
             }

@@ -11,59 +11,110 @@ if (!defined('MTTPATH')) {
 
 require_once(MTTPATH. 'load.php');
 
-configureDbConnection();
+initEnvironment($checkDbExists ?? false);
 
-Config::loadAppConfig();
+if (isset($mttDeferRequestContext) && $mttDeferRequestContext) {
+    return;
+}
 
-date_default_timezone_set(Config::get('timezone'));
+initRequestContext(MTTRoute::legacy(!isset($dontStartSession)));
 
-if (need_auth() && !isset($dontStartSession) && !Config::$noDatabase) {
-    if ( !isset(MTTVars::$isStateless) && isset($_SERVER['HTTP_AUTHORIZATION']) ) {
+
+function initEnvironment(bool $checkDbExists = false): void
+{
+    configureDbConnection($checkDbExists);
+
+    Config::loadAppConfig();
+
+    date_default_timezone_set(Config::get('timezone'));
+
+    if (Env::instance()->extensionsEnabled()) {
+        define('MTT_EXT', MTTPATH. 'ext/');
+    }
+
+    set_nocache_headers();
+}
+
+
+function initRequestContext(MTTRoute $route): void
+{
+    if ($route->auth === MTTAuthPolicy::Session) {
+        initSessionContext($route->session);
+    }
+    else if ($route->auth === MTTAuthPolicy::Stateless) {
+        initStatelessAuth();
+    }
+
+    initLanguage();
+
+    if ($route->extensions) {
+        loadExtensions();
+    }
+}
+
+
+function initSessionContext(MTTSessionPolicy $policy): void
+{
+    if ($policy === MTTSessionPolicy::None) {
+        return;
+    }
+
+    if (need_auth() && !Config::$noDatabase) {
+        if ( !isset(MTTVars::$isStateless) && isset($_SERVER['HTTP_AUTHORIZATION']) ) {
+            MTTVars::$isStateless = true;
+            checkBasicAuth();
+        }
+        else {
+            MTTVars::$isStateless = false;
+            setup_and_start_session();
+        }
+    }
+    else if (!need_auth()) {
         MTTVars::$isStateless = true;
-        checkBasicAuth();
     }
-    else {
+    if (!isset(MTTVars::$isStateless)) {
         MTTVars::$isStateless = false;
-        setup_and_start_session();
     }
-}
-else if (!need_auth()) {
-    MTTVars::$isStateless = true;
-}
-if (!isset(MTTVars::$isStateless)) {
-    MTTVars::$isStateless = false;
-}
 
-if (!isset($dontStartSession)) {
     Config::loadUserConfig();
 }
-set_nocache_headers();
-
-//User can override language setting by cookies or query
-if (isset($_COOKIE['lang']) && preg_match("/^[a-z-]+$/i", $_COOKIE['lang'])) {
-    if (Lang::langExists($_COOKIE['lang']))
-        MTTVars::$forcedLang = $_COOKIE['lang'];
-}
-
-Lang::loadLang( MTTVars::$forcedLang ?: Config::get('lang') );
-if (Lang::instance()->rtl()) {
-    MTTVars::$isRtl = true;
-}
-
-if (!defined('MTT_DISABLE_EXT')) {
-    define('MTT_EXT', MTTPATH . 'ext/');
-    loadExtensions();
-}
 
 
-
-function configureDbConnection()
+function initStatelessAuth(): void
 {
+    MTTVars::$isStateless = true;
+
+    if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
+        checkBasicAuth();
+    }
+
+    Config::loadUserConfig();
+}
+
+
+function initLanguage(): void
+{
+    //User can override language setting by cookies or query
+    if (isset($_COOKIE['lang']) && preg_match("/^[a-z-]+$/i", $_COOKIE['lang'])) {
+        if (Lang::langExists($_COOKIE['lang']))
+            MTTVars::$forcedLang = $_COOKIE['lang'];
+    }
+
+    Lang::loadLang( MTTVars::$forcedLang ?: Config::get('lang') );
+    if (Lang::instance()->rtl()) {
+        MTTVars::$isRtl = true;
+    }
+}
+
+
+function configureDbConnection(bool $checkDbExists = false)
+{
+    $env = Env::instance();
 
     # MySQL Database Connection
-    if (MTT_DB_TYPE == 'mysql')
+    if ($env->dbType() == 'mysql')
     {
-        if (defined('MTT_DB_DRIVER') && MTT_DB_DRIVER == 'mysqli') {
+        if ($env->dbDriver() == 'mysqli') {
             require_once(MTTINC. 'class.db.mysqli.php');
             $db = new MysqliDatabase();
         }
@@ -74,10 +125,10 @@ function configureDbConnection()
         DBConnection::init($db);
         try {
             $db->connect([
-                'host' => MTT_DB_HOST,
-                'user' => MTT_DB_USER,
-                'password' => MTT_DB_PASSWORD,
-                'db' => MTT_DB_NAME,
+                'host' => $env->dbHost(),
+                'user' => $env->dbUser(),
+                'password' => $env->dbPassword(),
+                'db' => $env->dbName(),
             ]);
         }
         catch(Exception $e) {
@@ -87,21 +138,21 @@ function configureDbConnection()
     }
 
     # PostgreSQL Database
-    else if (MTT_DB_TYPE == 'postgres')
+    else if ($env->dbType() == 'postgres')
     {
         require_once(MTTINC. 'class.db.postgres.php');
         $db = DBConnection::init(new PostgresDatabase());
         try {
             $db->connect([
-                'host' => MTT_DB_HOST,
-                'user' => MTT_DB_USER,
-                'password' => MTT_DB_PASSWORD,
-                'db' => MTT_DB_NAME,
+                'host' => $env->dbHost(),
+                'user' => $env->dbUser(),
+                'password' => $env->dbPassword(),
+                'db' => $env->dbName(),
             ]);
         }
         catch(Exception $e) {
             $errlog = "Failed to connect to PostgreSQL database: ". $e->getMessage();
-            if (MTT_DEBUG) {
+            if ($env->isDebug()) {
                 logAndDie($errlog);
             }
             else {
@@ -112,14 +163,11 @@ function configureDbConnection()
     }
 
     # SQLite3 Database
-    elseif (MTT_DB_TYPE == 'sqlite')
+    elseif ($env->dbType() == 'sqlite')
     {
         require_once(MTTINC. 'vendor/autoload.php');
         require_once(MTTINC. 'class.db.sqlite.php');
-        $params = null;
-        if (defined('MTT_SQLITE_NORMALIZE_SEARCH')) {
-            $params = [ 'useNormalizedSearch' => boolval(MTT_SQLITE_NORMALIZE_SEARCH) ];
-        }
+        $params = [ 'useNormalizedSearch' => $env->sqliteNormalizeSearch() ];
         $db = DBConnection::init(new SqliteDatabase($params));
         $db->connect([
             'filename' => MTTPATH. 'db/todolist.db'
@@ -129,17 +177,16 @@ function configureDbConnection()
         die("Incorrect database connection config");
     }
 
-    DBConnection::setTablePrefix(MTT_DB_PREFIX);
+    DBConnection::setTablePrefix($env->dbPrefix());
 
-    if (MTT_DEBUG && defined('MTT_DEBUG_QUERY_FILE')) {
-        if (!$db->setLogQueryToFile(MTT_DEBUG_QUERY_FILE)) {
-            error_log("MTT_DEBUG_QUERY_FILE is not writable - ". MTT_DEBUG_QUERY_FILE);
+    if ($env->isDebug() && $env->debugQueryFile() !== null) {
+        if (!$db->setLogQueryToFile($env->debugQueryFile())) {
+            error_log("MTT_DEBUG_QUERY_FILE is not writable - ". $env->debugQueryFile());
         }
     }
 
     # Check tables created
-    global $checkDbExists;
-    if (!Config::$noDatabase && isset($checkDbExists) && $checkDbExists) {
+    if (!Config::$noDatabase && $checkDbExists) {
         $exists = $db->tableExists($db->prefix.'users');
         if (!$exists) {
             die("Need to create or update the database. Run <a href=setup.php>setup.php</a> first.");
@@ -153,7 +200,7 @@ function configureDbConnection()
 // - no sessions are used
 function need_auth(): bool
 {
-    return MTT_MULTIUSER ? true : false;
+    return Env::instance()->isMultiuser();
 }
 
 function is_logged(bool $validateSignature = true): bool
@@ -247,7 +294,7 @@ function sessionSignature(
     string $pwtoken
 ): string
 {
-    return idSignature(session_id(), $pwtoken, defined('MTT_SALT') ? MTT_SALT : '');
+    return idSignature(session_id(), $pwtoken, Env::instance()->salt());
 }
 
 function access_token(): string
@@ -539,7 +586,7 @@ function is_https(): bool
     if (isset($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) == 'on') {
         return true;
     }
-    if (defined('MTT_USE_HTTPS') && MTT_USE_HTTPS) {
+    if (Env::instance()->useHttps() === true) {
         return true;
     }
     // This HTTP header can be overriden by user agent!
@@ -576,7 +623,7 @@ function redirectHeader(string $url)
 function routerMakeUrl(string $path = '', ?array $qsa = null, bool $absoluteUrl = false): string
 {
     $prefix = $absoluteUrl ? get_unsafe_mttinfo('url') : get_unsafe_mttinfo('uri');
-    if (!MTT_USE_REWRITE) {
+    if (!Env::instance()->useRewrite()) {
         return $prefix. '?p='. $path. ($qsa !== null ? '&'. http_build_query($qsa) : '');
     }
     else {
@@ -587,7 +634,7 @@ function routerMakeUrl(string $path = '', ?array $qsa = null, bool $absoluteUrl 
 function apiMakeUrl(string $path = '', ?array $qsa = null, bool $fullUrl = false): string
 {
     $prefix = $fullUrl ? get_unsafe_mttinfo('mtt_url') : get_unsafe_mttinfo('mtt_uri');
-    if (!MTT_USE_REWRITE) {
+    if (!Env::instance()->useRewrite()) {
         return $prefix. 'api.php?_path='. $path. ($qsa !== null ? '&'. http_build_query($qsa) : '');
     }
     else {
