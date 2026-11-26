@@ -562,6 +562,11 @@ function jsonExit(array $data)
     (new JsonApiResponse($data))->exit();
 }
 
+function jsonPrint(array $data)
+{
+    (new JsonApiResponse($data))->print();
+}
+
 function redirectHeader(string $url)
 {
     $url = str_replace(["\r","\n"], "", $url);

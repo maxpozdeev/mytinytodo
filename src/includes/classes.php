@@ -168,7 +168,7 @@ class ApiResponse
         $this->code = $code;
     }
 
-    function exit()
+    function print()
     {
         if (is_null($this->data) && is_null($this->code)) {
             http_response_code(404);
@@ -190,6 +190,11 @@ class ApiResponse
         catch (Throwable $e) {
             error_log('postDidFinishRequestNotification: '. $e->getMessage());
         }
+    }
+
+    function exit()
+    {
+        $this->print();
         exit;
     }
 }
