@@ -562,11 +562,10 @@ function jsonExit(array $data)
     (new JsonApiResponse($data))->exit();
 }
 
-function redirectExit(string $url)
+function redirectHeader(string $url)
 {
     $url = str_replace(["\r","\n"], "", $url);
     header("Location: ". $url, true, 302);
-    exit;
 }
 
 function routerMakeUrl(string $path = '', ?array $qsa = null, bool $absoluteUrl = false): string

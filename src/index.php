@@ -29,13 +29,15 @@ function parseRoute(string $path)
         //     redirectExit(get_user_router_url(''));
         // }
         if (!is_logged()) {
-            redirectExit(routerMakeUrl('login', ['ret'=>'home']));
+            redirectHeader(routerMakeUrl('login', ['ret'=>'home']));
+            return;
         }
         page_tasks();
     }
     else if ($path === '/login') {
         if (is_logged()) {
-            redirectExit( routerMakeUserUrl() );
+            redirectHeader( routerMakeUserUrl() );
+            return;
         }
         page_login();
     }
@@ -103,8 +105,10 @@ function handleUserGoRoute(?string $queryString = null)
     if ($queryString === null)
         $queryString = $_SERVER['QUERY_STRING'] ?? '';
 
-    if ($queryString === '')
-        redirectExit(routerMakeUserUrl());
+    if ($queryString === '') {
+        redirectHeader(routerMakeUserUrl());
+        return;
+    }
 
     parse_str($queryString, $q);
     unset($q['p']);
@@ -145,7 +149,7 @@ function redirectWithHashRoute(array $hash)
         $encodedHash = implode("/", array_map("rawurlencode", $hash));
         $url .= "#$encodedHash";
     }
-    redirectExit($url);
+    redirectHeader($url);
 }
 
 function jsOptions()
@@ -221,19 +225,21 @@ function handleUser(string $username, string $path = '')
 
     if ($path === '' || $path === '/') {
         page_tasks();
-        exit;
+        return;
     }
     else if ($path === '/go') {
         handleUserGoRoute($_SERVER['QUERY_STRING'] ?? '');
-        exit;
+        return;
     }
     else if (substr($path, 0, 6) === '/list/') {
         $url = routerMakeUserUrl('', MTTVars::$requestedUsername) . '#'. substr($path, 1);
-        redirectExit($url);
+        redirectHeader($url);
+        return;
     }
     else if (substr($path, 0, 6) === '/task/') {
         $taskId = (int)substr($path, 6);
         handleUserGoRoute("task=$taskId"); # hack
+        return;
     }
 
     return page_404();
