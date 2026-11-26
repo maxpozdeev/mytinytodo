@@ -1,7 +1,7 @@
 <?php
 
-if (!defined('MTT_PAGE')) {
-    die("Unexpected usage");
+if (!isset(MTTVars::$settingsPageFile)) {
+    throw new Exception("Unexpected usage");
 }
 
 function _c(string $key)

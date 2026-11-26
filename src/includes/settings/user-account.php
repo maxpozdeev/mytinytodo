@@ -6,8 +6,8 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-if (!defined('MTT_PAGE')) {
-    die("Unexpected usage");
+if (!isset(MTTVars::$settingsPageFile)) {
+    throw new Exception("Unexpected usage");
 }
 
 final class UserAccountSettings {

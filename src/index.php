@@ -368,8 +368,6 @@ function handleControlPanel(string $page, string $argument)
     MTTVars::$settingsPageFile = MTTINC. 'settings/'. $pages[$page];
     MTTVars::$settingsPageArgument = $argument;
     //TODO: need to set page title in html head
-    /** @disregard P1004 */
-    define('MTT_PAGE', MTTVars::$settingsPageFile);
     require_once(MTTINC. 'settings/procs.php');
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         # in Demo mode we do nothing
@@ -400,8 +398,6 @@ function handleUserSettings(string $page)
     }
     MTTVars::$settingsPage = 'settings/'. $page;
     MTTVars::$settingsPageFile = MTTINC. 'settings/'. $pages[$page];
-    /** @disregard P1004 */
-    define('MTT_PAGE', MTTVars::$settingsPageFile);
     require_once(MTTINC. 'settings/procs.php');
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         # in Demo mode we do nothing

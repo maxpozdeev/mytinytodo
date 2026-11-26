@@ -1,7 +1,7 @@
 <?php
 
-if (!defined('MTT_PAGE')) {
-    die("Unexpected usage");
+if (!isset(MTTVars::$settingsPageFile)) {
+    throw new Exception("Unexpected usage");
 }
 
 $userId = $_SERVER['REQUEST_METHOD'] === 'POST' ? (int)_post('id') : (int)_get('id');
