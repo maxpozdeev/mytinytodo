@@ -65,6 +65,7 @@ require_once(MTTINC. 'repository.list.php');
 require_once(MTTINC. 'repository.tag.php');
 require_once(MTTINC. 'repository.task.php');
 require_once(MTTINC. 'repository.user.php');
+require_once(MTTINC. 'pages.php');
 require_once(MTTINC. 'class.webapplication.php');
 
 
