@@ -92,7 +92,7 @@ if ($configExists)
         $needsV18Password = true;
     }
 
-    require_once(MTTPATH. 'includes/bootstrap.php');
+    require_once(MTTPATH. 'bootstrap.php');
     require_once(MTTPATH. 'includes/functions.php');
 
     initEnvironment();

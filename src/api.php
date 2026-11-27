@@ -6,7 +6,7 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-require_once(__DIR__. '/includes/bootstrap.php');
+require_once(__DIR__. '/bootstrap.php');
 require_once(__DIR__. '/includes/functions.php');
 
 if (!isset($mttApiContextInitialized) || !$mttApiContextInitialized) {
