@@ -52,6 +52,7 @@ require_once(MTTINC. 'vars.php');
 require_once(MTTINC. 'common.php');
 require_once(MTTINC. 'classes.php');
 require_once(MTTINC. 'router.php');
+require_once(MTTINC. 'class.webrequest.php');
 require_once(MTTINC. 'middleware.php');
 require_once(MTTINC. 'class.webrouter.php');
 require_once(MTTINC. 'class.dbconnection.php');

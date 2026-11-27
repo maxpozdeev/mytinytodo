@@ -8,13 +8,13 @@
 
 interface WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void;
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void;
 }
 
 
 final class AuthContextMiddleware implements WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void
     {
         if ($route->auth === MTTAuthPolicy::Session) {
             initSessionContext($route->session);
@@ -30,7 +30,7 @@ final class AuthContextMiddleware implements WebMiddleware
 
 final class LanguageMiddleware implements WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void
     {
         initLanguage();
         $next();
@@ -40,7 +40,7 @@ final class LanguageMiddleware implements WebMiddleware
 
 final class ExtensionsMiddleware implements WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void
     {
         if ($route->extensions) {
             loadExtensions();
@@ -53,7 +53,7 @@ final class ExtensionsMiddleware implements WebMiddleware
 
 final class TokenMiddleware implements WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void
     {
         if ($route->token && access_token() === '') {
             update_token();
@@ -66,7 +66,7 @@ final class TokenMiddleware implements WebMiddleware
 
 final class FinishRequestMiddleware implements WebMiddleware
 {
-    public function handle(MTTRoute $route, Closure $next): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $next): void
     {
         $next();
         MTTNotificationCenter::postDidFinishRequestNotification();
@@ -83,11 +83,11 @@ final class WebMiddlewarePipeline
     {
     }
 
-    public function handle(MTTRoute $route, Closure $handler): void
+    public function handle(WebRequest $request, MTTRoute $route, Closure $handler): void
     {
         $next = $handler;
         foreach (array_reverse($this->middlewares) as $middleware) {
-            $next = static fn() => $middleware->handle($route, $next);
+            $next = static fn() => $middleware->handle($request, $route, $next);
         }
         $next();
     }

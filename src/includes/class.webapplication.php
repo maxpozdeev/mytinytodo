@@ -21,9 +21,14 @@ final class WebApplication
         $this->router = $router ?? new WebRouter(require MTTINC. 'routes.php');
     }
 
-    public function run(?string $path = null): void
+    public function run(WebRequest|string|null $request = null): void
     {
-        $route = $this->router->resolve($path ?? getIndexPath());
+        if (is_string($request)) {
+            $request = WebRequest::forPath($request);
+        }
+        $request ??= WebRequest::fromGlobals();
+
+        $route = $this->router->resolve($request->path);
 
         $pipeline = new WebMiddlewarePipeline([
             new AuthContextMiddleware(),
@@ -33,6 +38,6 @@ final class WebApplication
             new FinishRequestMiddleware(),
         ]);
 
-        $pipeline->handle($route, static fn() => dispatchRoute($route));
+        $pipeline->handle($request, $route, static fn() => dispatchRoute($route));
     }
 }
