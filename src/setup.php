@@ -77,9 +77,10 @@ if ($configExists)
         error_log("Database version detected: $ver");
     }
 
+    $needsV18Password = false;
+
     if ($ver == '') {
-        // Clean install
-        // Don't load settings from database in init.php
+        // Clean install: do not load settings from the database yet.
         Config::$noDatabase = true;
     }
     else if (version_compare($ver, '1.7') < 0) {
@@ -88,12 +89,15 @@ if ($configExists)
     }
     else {
         // 1.7, 1.8
-        $dontStartSession = true;
+        $needsV18Password = true;
     }
 
-    require_once('./init.php');
+    require_once(MTTPATH. 'includes/bootstrap.php');
+    require_once(MTTPATH. 'includes/functions.php');
 
-    if ($ver != '' && isset($dontStartSession)) {
+    initEnvironment();
+
+    if ($needsV18Password) {
         askPasswordV18($csrfToken);
     }
     else if ( !Config::$noDatabase && !is_logged() ) {
