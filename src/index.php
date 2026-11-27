@@ -6,7 +6,6 @@
 */
 
 
-$checkDbExists = true; #TODO: only index page?
 $mttDeferRequestContext = true;
 require_once('./init.php');
 

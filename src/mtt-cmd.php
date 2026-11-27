@@ -18,8 +18,9 @@ if ( $argc < 2 ) {
     );
 }
 
-$dontStartSession = true;
-require_once(__DIR__ . '/init.php');
+require_once(__DIR__ . '/includes/bootstrap.php');
+
+initEnvironment(false);
 
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');

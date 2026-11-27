@@ -1,7 +1,8 @@
 <?php
 
-$dontStartSession = true;
-require_once(__DIR__ . '/init.php');
+require_once(__DIR__ . '/includes/bootstrap.php');
+
+initEnvironment(false);
 
 if (!need_auth()) {
     exitmsg("No password protection is set");
