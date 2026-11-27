@@ -87,6 +87,7 @@ final class WebRouter
      *     name: string,
      *     pattern: string,
      *     handler: Closure|string|array,
+     *     methods?: string[],
      *     auth?: MTTAuthPolicy,
      *     session?: MTTSessionPolicy,
      *     token?: bool,
@@ -97,17 +98,23 @@ final class WebRouter
     {
     }
 
-    public function resolve(string $path): MTTRoute
+    public function resolve(WebRequest $request): MTTRoute
     {
         foreach ($this->routes as $definition) {
-            if (preg_match($definition['pattern'], $path, $matches) !== 1) {
+            if (preg_match($definition['pattern'], $request->path, $matches) !== 1) {
                 continue;
+            }
+
+            $methods = $definition['methods'] ?? ['GET'];
+            if (!in_array($request->method, $methods, true)) {
+                return MTTRoute::methodNotAllowed($methods);
             }
 
             return new MTTRoute(
                 name: $definition['name'],
                 handler: $definition['handler'],
                 params: array_slice($matches, 1),
+                methods: $methods,
                 auth: $definition['auth'] ?? MTTAuthPolicy::Session,
                 session: $definition['session'] ?? MTTSessionPolicy::Required,
                 token: $definition['token'] ?? true,
@@ -140,7 +147,11 @@ final class WebApplication
         }
         $request ??= WebRequest::fromGlobals();
 
-        $route = $this->router->resolve($request->path);
+        $route = $this->router->resolve($request);
+
+        if ($route->name === 'methodNotAllowed') {
+            header('Allow: '. implode(', ', $route->methods));
+        }
 
         $pipeline = new WebMiddlewarePipeline([
             new AuthContextMiddleware(),

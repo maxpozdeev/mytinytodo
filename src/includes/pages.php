@@ -168,6 +168,12 @@ function page_403()
     print "<h1>Forbidden</h1>";
 }
 
+function page_405()
+{
+    http_response_code(405);
+    print "<h1>Method Not Allowed</h1>";
+}
+
 function page_500()
 {
     http_response_code(500);

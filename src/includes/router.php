@@ -25,10 +25,14 @@ enum MTTAuthPolicy: string
  */
 final class MTTRoute
 {
+    /**
+     * @param string[] $methods
+     */
     public function __construct(
         public readonly string $name,
         public readonly Closure|string|array $handler,
         public readonly array $params = [],
+        public readonly array $methods = ['GET'],
         public readonly MTTAuthPolicy $auth = MTTAuthPolicy::Session,
         public readonly MTTSessionPolicy $session = MTTSessionPolicy::Required,
         public readonly bool $token = true,
@@ -36,11 +40,32 @@ final class MTTRoute
     ) {
     }
 
+    public function allowsMethod(string $method): bool
+    {
+        return in_array(strtoupper($method), $this->methods, true);
+    }
+
     public static function notFound(): self
     {
         return new self(
             name: 'notFound',
             handler: 'page_404',
+            auth: MTTAuthPolicy::None,
+            session: MTTSessionPolicy::None,
+            token: false,
+            extensions: false,
+        );
+    }
+
+    /**
+     * @param string[] $methods
+     */
+    public static function methodNotAllowed(array $methods): self
+    {
+        return new self(
+            name: 'methodNotAllowed',
+            handler: 'page_405',
+            methods: $methods,
             auth: MTTAuthPolicy::None,
             session: MTTSessionPolicy::None,
             token: false,
