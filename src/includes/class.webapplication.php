@@ -7,9 +7,121 @@
 */
 
 /**
- * Web request application.
+ * Immutable web request data used by the web application and middleware.
+ */
+final class WebRequest
+{
+    private function __construct(
+        public readonly string $path,
+        public readonly string $method,
+        public readonly array $query,
+        public readonly array $cookies,
+    ) {
+    }
+
+    public static function fromGlobals(): self
+    {
+        return new self(
+            path: self::pathFromGlobals(),
+            method: strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
+            query: $_GET,
+            cookies: $_COOKIE,
+        );
+    }
+
+    private static function pathFromGlobals(): string
+    {
+        if (!Env::instance()->useRewrite() || isset($_GET['p'])) {
+            if (isset($_GET['p']) && is_string($_GET['p'])) {
+                $path = $_GET['p'];
+                if ($path === '' || $path[0] !== '/') {
+                    return '/'. $path;
+                }
+                return $path;
+            }
+            if ('' !== ($_SERVER['QUERY_STRING'] ?? '')) {
+                return '/go'; #hack
+            }
+            return '/';
+        }
+
+        $path = $_SERVER['REQUEST_URI'] ?? '';
+        if (false !== $p = strpos($path, '?')) {
+            $path = substr($path, 0, $p);
+        }
+
+        $uri = get_unsafe_mttinfo('uri');
+        # uri is smth like '/' or '/mtt/'
+        # strip the uri prefix from the path
+        if ($path !== '' && str_starts_with($path, $uri)) {
+            $path = substr($path, strlen($uri) - 1);
+        }
+        if ($path === '/index.php') {
+            return '/';
+        }
+        return $path;
+    }
+
+    public static function forPath(
+        string $path,
+        string $method = 'GET',
+        array $query = [],
+        array $cookies = []
+    ): self {
+        return new self(
+            path: $path,
+            method: strtoupper($method),
+            query: $query,
+            cookies: $cookies,
+        );
+    }
+}
+
+/**
+ * Resolves a web path to a route definition.
+ */
+final class WebRouter
+{
+    /**
+     * @param array<int, array{
+     *     name: string,
+     *     pattern: string,
+     *     handler: Closure|string|array,
+     *     auth?: MTTAuthPolicy,
+     *     session?: MTTSessionPolicy,
+     *     token?: bool,
+     *     extensions?: bool
+     * }> $routes
+     */
+    public function __construct(private readonly array $routes)
+    {
+    }
+
+    public function resolve(string $path): MTTRoute
+    {
+        foreach ($this->routes as $definition) {
+            if (preg_match($definition['pattern'], $path, $matches) !== 1) {
+                continue;
+            }
+
+            return new MTTRoute(
+                name: $definition['name'],
+                handler: $definition['handler'],
+                params: array_slice($matches, 1),
+                auth: $definition['auth'] ?? MTTAuthPolicy::Session,
+                session: $definition['session'] ?? MTTSessionPolicy::Required,
+                token: $definition['token'] ?? true,
+                extensions: $definition['extensions'] ?? true,
+            );
+        }
+
+        return MTTRoute::notFound();
+    }
+}
+
+/**
+ * Web application layer: request, router and application.
  *
- * Centralizes the web request flow.
  * Route definitions live in includes/routes.php.
  */
 final class WebApplication
