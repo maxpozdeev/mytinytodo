@@ -34,7 +34,7 @@ function initEnvironment(bool $httpHeaders = true): void
 
     date_default_timezone_set(Config::get('timezone'));
 
-    if (Env::instance()->extensionsEnabled()) {
+    if (Env::instance()->extensionsEnabled() && !defined('MTT_EXT')) {
         define('MTT_EXT', MTTPATH. 'ext/');
     }
 

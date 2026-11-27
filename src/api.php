@@ -6,7 +6,15 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-require_once('./init.php');
+require_once(__DIR__. '/includes/bootstrap.php');
+require_once(__DIR__. '/includes/functions.php');
+
+if (!isset($mttApiContextInitialized) || !$mttApiContextInitialized) {
+    initEnvironment();
+    initSessionContext(MTTSessionPolicy::Required);
+    initLanguage();
+    loadExtensions();
+}
 
 if (MTT_DEBUG) {
     set_error_handler('myErrorHandler'); //catch Notices, Warnings
@@ -217,7 +225,7 @@ if (!$executed) {
     }
     (new ErrorApiResponse("Unknown endpoint", 404))->exit();
 }
-//usleep(100_000);
+//if (!getenv('IS_PHPUNIT_TEST')) usleep(100_000); # simulate slow network for dev purposes
 $response->exit();
 
 
