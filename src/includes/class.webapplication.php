@@ -10,7 +10,7 @@
  * Web request application.
  *
  * Centralizes the web request flow.
- * Route definitions live in includes/routes.php;
+ * Route definitions live in includes/routes.php.
  */
 final class WebApplication
 {
@@ -25,14 +25,14 @@ final class WebApplication
     {
         $route = $this->router->resolve($path ?? getIndexPath());
 
-        initRequestContext($route);
+        $pipeline = new WebMiddlewarePipeline([
+            new AuthContextMiddleware(),
+            new LanguageMiddleware(),
+            new ExtensionsMiddleware(),
+            new TokenMiddleware(),
+            new FinishRequestMiddleware(),
+        ]);
 
-        if ($route->token && access_token() === '') {
-            update_token();
-        }
-
-        dispatchRoute($route);
-
-        MTTNotificationCenter::postDidFinishRequestNotification();
+        $pipeline->handle($route, static fn() => dispatchRoute($route));
     }
 }
