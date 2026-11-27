@@ -57,7 +57,6 @@ require_once(MTTINC. 'common.php');
 require_once(MTTINC. 'classes.php');
 require_once(MTTINC. 'router.php');
 require_once(MTTINC. 'class.webapplication.php');
-require_once(MTTINC. 'middleware.php');
 require_once(MTTINC. 'class.dbconnection.php');
 require_once(MTTINC. 'class.config.php');
 require_once(MTTINC. 'class.lang.php');

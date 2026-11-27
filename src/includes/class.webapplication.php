@@ -7,7 +7,7 @@
 */
 
 /**
- * Immutable web request data used by the web application and middleware.
+ * Immutable web request data used by the web application.
  */
 final class WebRequest
 {
@@ -153,15 +153,26 @@ final class WebApplication
             header('Allow: '. implode(', ', $route->methods));
         }
 
-        $pipeline = new WebMiddlewarePipeline([
-            new AuthContextMiddleware(),
-            new LanguageMiddleware(),
-            new ExtensionsMiddleware(),
-            new TokenMiddleware(),
-            new FinishRequestMiddleware(),
-        ]);
+        if ($route->auth === MTTAuthPolicy::Session) {
+            initSessionContext($route->session);
+        }
+        else if ($route->auth === MTTAuthPolicy::Stateless) {
+            initStatelessAuth();
+        }
 
-        $pipeline->handle($request, $route, fn() => $this->dispatch($route));
+        initLanguage();
+
+        if ($route->extensions) {
+            loadExtensions();
+        }
+
+        if ($route->token && access_token() === '') {
+            update_token();
+        }
+
+        $this->dispatch($route);
+
+        MTTNotificationCenter::postDidFinishRequestNotification();
     }
 
     private function dispatch(MTTRoute $route): void
