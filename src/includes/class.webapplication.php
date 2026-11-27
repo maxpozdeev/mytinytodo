@@ -38,6 +38,11 @@ final class WebApplication
             new FinishRequestMiddleware(),
         ]);
 
-        $pipeline->handle($request, $route, static fn() => dispatchRoute($route));
+        $pipeline->handle($request, $route, fn() => $this->dispatch($route));
+    }
+
+    private function dispatch(MTTRoute $route): void
+    {
+        call_user_func_array($route->handler, $route->params);
     }
 }

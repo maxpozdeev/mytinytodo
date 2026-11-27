@@ -22,11 +22,44 @@ final class WebRequest
     public static function fromGlobals(): self
     {
         return new self(
-            path: getIndexPath(),
+            path: self::pathFromGlobals(),
             method: strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'),
             query: $_GET,
             cookies: $_COOKIE,
         );
+    }
+
+    private static function pathFromGlobals(): string
+    {
+        if (!Env::instance()->useRewrite() || isset($_GET['p'])) {
+            if (isset($_GET['p']) && is_string($_GET['p'])) {
+                $path = $_GET['p'];
+                if ($path === '' || $path[0] !== '/') {
+                    return '/'. $path;
+                }
+                return $path;
+            }
+            if ('' !== ($_SERVER['QUERY_STRING'] ?? '')) {
+                return '/go'; #hack
+            }
+            return '/';
+        }
+
+        $path = $_SERVER['REQUEST_URI'] ?? '';
+        if (false !== $p = strpos($path, '?')) {
+            $path = substr($path, 0, $p);
+        }
+
+        $uri = get_unsafe_mttinfo('uri');
+        # uri is smth like '/' or '/mtt/'
+        # strip the uri prefix from the path
+        if ($path !== '' && str_starts_with($path, $uri)) {
+            $path = substr($path, strlen($uri) - 1);
+        }
+        if ($path === '/index.php') {
+            return '/';
+        }
+        return $path;
     }
 
     public static function forPath(
