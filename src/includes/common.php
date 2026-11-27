@@ -36,12 +36,18 @@ function htmlarray_ref(&$a, $exclude = null)
 
 function _post(string $param, $defvalue = '')
 {
-    return $_POST[$param] ?? $defvalue;
+    $v = $_POST[$param] ?? $defvalue;
+    if (is_array($v))
+        throw new Exception("Array is not supported");
+    return $v;
 }
 
 function _get(string $param, $defvalue = '')
 {
-    return $_GET[$param] ?? $defvalue;
+    $v = $_GET[$param] ?? $defvalue;
+    if (is_array($v))
+        throw new Exception("Array is not supported");
+    return $v;
 }
 
 function _server(string $param, $defvalue = '')

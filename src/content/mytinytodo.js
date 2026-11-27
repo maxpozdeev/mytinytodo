@@ -1382,12 +1382,17 @@ const mtt = window.mytinytodo = {
         return ret;
     },
 
-    urlForExport: function(format, list)
+    urlForExport: function(format, list, key)
     {
-        var l = list || curList;
+        const l = list || curList;
         if (l === undefined) return '';
         if (!format.match(/^[a-z0-9-]+$/i)) return '';
-        return this.mttUrl + 'export.php?list='+l.id +'&format='+format;
+        const sep = mtt.routerPrefix.indexOf('?') === -1 ? '?' : '&';
+        let url = mtt.routerPrefix + 'export' + sep + 'list=' + l.id + '&format=' + encodeURIComponent(format);
+        if (key) {
+            url += '&key=' + encodeURIComponent(key);
+        }
+        return new URL(url, window.location.href).href;
     },
 
     urlForFeed: function(list)

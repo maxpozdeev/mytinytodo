@@ -59,19 +59,31 @@ function initSessionContext(MTTSessionPolicy $policy): void
         return;
     }
 
-    if (need_auth() && !Config::$noDatabase) {
-        if ( !isset(MTTVars::$isStateless) && isset($_SERVER['HTTP_AUTHORIZATION']) ) {
+    if (!need_auth()) {
+        // Single-user mode: no sessions, but the user config is still needed.
+        MTTVars::$isStateless = true;
+        Config::loadUserConfig();
+        return;
+    }
+
+    if (!Config::$noDatabase) {
+        $hasBasicAuth = !isset(MTTVars::$isStateless) && isset($_SERVER['HTTP_AUTHORIZATION']);
+        if ($hasBasicAuth) {
             MTTVars::$isStateless = true;
             checkBasicAuth();
         }
         else {
+            $hasSessionCookie = isset($_COOKIE['mtt-session']) && $_COOKIE['mtt-session'] !== '';
+            if ($policy === MTTSessionPolicy::Lazy && !$hasSessionCookie) {
+                MTTVars::$isStateless = false;
+                return;
+            }
+
             MTTVars::$isStateless = false;
             setup_and_start_session();
         }
     }
-    else if (!need_auth()) {
-        MTTVars::$isStateless = true;
-    }
+
     if (!isset(MTTVars::$isStateless)) {
         MTTVars::$isStateless = false;
     }

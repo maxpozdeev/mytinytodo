@@ -272,6 +272,8 @@ function page_manifest()
     header('Content-type: application/manifest+json; charset=utf-8');
     echo json_encode($manifest, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_INVALID_UTF8_SUBSTITUTE ). "\n";
 }
+
+
 /*
     RSS feed of a list
 */
@@ -285,7 +287,7 @@ function page_rss()
     $list = (new ListRepo(DBConnection::instance()))->findRealListById($listId);
     if (!$list) {
         http_response_code(404);
-        print "No list found.";
+        _e('listNotFound');
         return;
     }
 
@@ -294,7 +296,7 @@ function page_rss()
 
     if (!canReadList($list, $key)) {
         http_response_code(403);
-        print "Access denied.";
+        _e('denied');
         return;
     }
 
@@ -305,6 +307,53 @@ function page_rss()
     $feed = new MTTRSSFeed($list, $taskRepo, $key);
     $feed->feedType($feedType);
     $feed->print();
+}
+
+
+/*
+    CSV/iCal export of a list
+*/
+function page_export()
+{
+    require_once(MTTINC. 'class.listexport.php');
+
+    $listId = (int)_get('list');
+    $list = (new ListRepo(DBConnection::instance()))->findRealListById($listId);
+    if (!$list) {
+        if (is_logged()) {
+            http_response_code(404);
+            _e('listNotFound');
+        }
+        else {
+            http_response_code(403);
+            _e('denied');
+        }
+        return;
+    }
+
+    $key = trim((string)_get('key'));
+    if (!canReadList($list, $key)) {
+        http_response_code(403);
+        _e('denied');
+        return;
+    }
+
+    $taskRepo = new TaskRepo(DBConnection::instance());
+    $tasks = $taskRepo->findTasks([$list->id], null, [], '', TaskRepo::SORT_DATE_CREATED);
+
+    $export = new MTTListExport($list, $tasks);
+
+    switch (_get('format')) {
+        case 'csv':
+            $export->printCSV();
+            break;
+        case 'ical':
+            $export->printICal();
+            break;
+        default:
+            http_response_code(400);
+            print "Unsupported format requested.";
+    }
 }
 
 

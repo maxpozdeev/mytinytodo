@@ -152,6 +152,17 @@ function resolveRoute(string $path): MTTRoute
         );
     }
 
+    if ($path === '/export') {
+        return new MTTRoute(
+            name: 'export',
+            handler: 'page_export',
+            auth: MTTAuthPolicy::Session,
+            session: MTTSessionPolicy::Lazy,
+            token: false,
+            extensions: false,
+        );
+    }
+
     if (preg_match('#^/@([^/]+)(.*)$#D', $path, $m)) {
         return new MTTRoute(
             name: 'user',
