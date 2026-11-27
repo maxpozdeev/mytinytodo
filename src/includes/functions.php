@@ -5,23 +5,6 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
-function initRequestContext(MTTRoute $route): void
-{
-    if ($route->auth === MTTAuthPolicy::Session) {
-        initSessionContext($route->session);
-    }
-    else if ($route->auth === MTTAuthPolicy::Stateless) {
-        initStatelessAuth();
-    }
-
-    initLanguage();
-
-    if ($route->extensions) {
-        loadExtensions();
-    }
-}
-
-
 function initSessionContext(MTTSessionPolicy $policy): void
 {
     if ($policy === MTTSessionPolicy::None) {

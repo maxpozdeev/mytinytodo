@@ -36,21 +36,6 @@ final class MTTRoute
     ) {
     }
 
-    /**
-     * MTTRoute for a legacy entry point that calls init.php directly.
-     */
-    public static function legacy(bool $session): self
-    {
-        return new self(
-            name: 'legacy',
-            handler: static fn() => null,
-            auth: $session ? MTTAuthPolicy::Session : MTTAuthPolicy::None,
-            session: $session ? MTTSessionPolicy::Required : MTTSessionPolicy::None,
-            token: $session,
-            extensions: true,
-        );
-    }
-
     public static function notFound(): self
     {
         return new self(
