@@ -1,0 +1,72 @@
+<?php declare(strict_types=1);
+
+/*
+    This file is a part of myTinyTodo.
+    (C) Copyright 2026 Max Pozdeev <maxpozdeev@gmail.com>
+    Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
+*/
+
+return [
+    [
+        'name' => 'home',
+        'pattern' => '#^/?$#D',
+        'handler' => 'handleHomeRoute',
+    ],
+    [
+        'name' => 'login',
+        'pattern' => '#^/login$#D',
+        'handler' => 'handleLoginRoute',
+    ],
+    [
+        'name' => 'reset',
+        'pattern' => '#^/reset$#D',
+        'handler' => 'page_reset',
+    ],
+    [
+        'name' => 'new-password',
+        'pattern' => '#^/new-password$#D',
+        'handler' => 'page_new_password',
+    ],
+    [
+        'name' => 'manifest',
+        'pattern' => '#^/manifest$#D',
+        'handler' => 'page_manifest',
+        'auth' => MTTAuthPolicy::None,
+        'session' => MTTSessionPolicy::None,
+        'token' => false,
+        'extensions' => false,
+    ],
+    [
+        'name' => 'rss',
+        'pattern' => '#^/rss/?$#D',
+        'handler' => 'page_rss',
+        'auth' => MTTAuthPolicy::None,
+        'session' => MTTSessionPolicy::None,
+        'token' => false,
+        'extensions' => false,
+    ],
+    [
+        'name' => 'export',
+        'pattern' => '#^/export/?$#D',
+        'handler' => 'page_export',
+        'auth' => MTTAuthPolicy::Session,
+        'session' => MTTSessionPolicy::Lazy,
+        'token' => false,
+        'extensions' => false,
+    ],
+    [
+        'name' => 'user',
+        'pattern' => '#^/@([^/]+)(.*)$#D',
+        'handler' => 'handleUser',
+    ],
+    [
+        'name' => 'settings',
+        'pattern' => '#^/settings/([^/]+)$#D',
+        'handler' => 'handleUserSettings',
+    ],
+    [
+        'name' => 'controlpanel',
+        'pattern' => '#^/controlpanel/([^/]+)/?(.*)$#D',
+        'handler' => 'handleControlPanel',
+    ],
+];

@@ -10,16 +10,7 @@ $checkDbExists = true; #TODO: only index page?
 $mttDeferRequestContext = true;
 require_once('./init.php');
 
-$route = resolveRoute(getIndexPath());
-initRequestContext($route);
-
-if ($route->token && access_token() == '') {
-    update_token();
-}
-
-dispatchRoute($route);
-
-MTTNotificationCenter::postDidFinishRequestNotification();
+(new WebApplication())->run();
 
 /*
     MTTVars::$requestedUserId and MTTVars::$requestedUsername must be already set
