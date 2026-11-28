@@ -471,7 +471,7 @@ function jsonExit(array $data)
 
 function jsonPrint(array $data)
 {
-    (new JsonApiResponse($data))->print();
+    (new JsonApiResponse($data))->send();
 }
 
 function redirectHeader(string $url)

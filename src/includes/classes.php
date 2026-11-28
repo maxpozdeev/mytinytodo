@@ -153,7 +153,7 @@ class ApiResponse
         $this->code = $code;
     }
 
-    function print()
+    function send(): void
     {
         if (is_null($this->data) && is_null($this->code)) {
             http_response_code(404);
@@ -177,9 +177,13 @@ class ApiResponse
         }
     }
 
+
+    /**
+     * @deprecated Use send() and return the response to the front controller.
+     */
     function exit()
     {
-        $this->print();
+        $this->send();
         exit;
     }
 }

@@ -28,7 +28,7 @@ final class ApiApplication
         return $path !== '' && ($path === $apiPrefix || str_starts_with($path, $apiPrefix. '/'));
     }
 
-    public function run(bool $contextInitialized = false): void
+    public function run(bool $contextInitialized = false): ApiResponse
     {
         if (!$contextInitialized) {
             initSessionContext(MTTSessionPolicy::Required);
@@ -40,14 +40,14 @@ final class ApiApplication
         $this->registerControllers();
 
         try {
-            $this->handle();
+            return $this->handle();
         }
         catch (AccessDeniedException $e) {
-            AccessDeniedApiResponse::exitWithMessage();
+            return new AccessDeniedApiResponse();
         }
     }
 
-    private function handle(): void
+    private function handle(): ApiResponse
     {
         /** @var array<string, array<string, array{0: class-string, 1: string, 2?: bool, 3?: int}>> $endpoints */
         $endpoints = require MTTINC. 'api/routes.php';
@@ -64,24 +64,19 @@ final class ApiApplication
         # Control Panel API routes (lazy loading of classes)
         if (str_starts_with($req->path, '/cp/')) {
             if (defined('MTT_DEMO')) {
-                (new JsonApiResponse([ 'ok' => true, 'msg' => __('demo_mode', true) ], 200))->exit();
+                return new JsonApiResponse([ 'ok' => true, 'msg' => __('demo_mode', true) ], 200);
             }
             ControlPanelApiController::mergeEndpoints($endpoints);
         }
 
         $req->resetTargetUser(); // target user is set by controllers for /user/{username}/... routes
 
-        $this->applyMethodOverride($req);
-
-        $response = new ApiResponse();
-        if (!$this->dispatch($endpoints, $req, $response)) {
-            if (MTT_DEBUG) {
-                (new ErrorApiResponse("Unknown endpoint: {$req->method} {$req->path}", 404))->exit();
-            }
-            (new ErrorApiResponse("Unknown endpoint", 404))->exit();
+        $errorResponse = $this->applyMethodOverride($req);
+        if ($errorResponse !== null) {
+            return $errorResponse;
         }
 
-        $response->exit();
+        return $this->dispatch($endpoints, $req, new ApiResponse());
     }
 
     private function initErrorHandlers(): void
@@ -125,27 +120,28 @@ final class ApiApplication
         }
     }
 
-    private function applyMethodOverride(ApiRequest $req): void
+    private function applyMethodOverride(ApiRequest $req): ?ApiResponse
     {
         # Simulate REST API http methods
         if ($req->method !== 'GET' && $req->contentType === 'application/json') {
             if ($req->decodeJsonBody() === false) {
-                (new ErrorApiResponse("Failed to parse JSON body", 500))->exit();
+                return new ErrorApiResponse("Failed to parse JSON body", 500);
             }
             if (isset($req->jsonBody['_method'])) {
                 if (!is_string($req->jsonBody['_method'])) {
-                    (new ErrorApiResponse("Unexpected method", 500))->exit();
+                    return new ErrorApiResponse("Unexpected method", 500);
                 }
                 $req->method = strtoupper($req->jsonBody['_method']);
                 unset($req->jsonBody['_method']);
             }
         }
+        return null;
     }
 
     /**
      * @param array<string, array<string, array{0: class-string, 1: string, 2?: bool, 3?: int}>> $endpoints
      */
-    private function dispatch(array $endpoints, ApiRequest $req, ApiResponse $response): bool
+    private function dispatch(array $endpoints, ApiRequest $req, ApiResponse $response): ApiResponse
     {
         $access = new AccessControl($req);
 
@@ -157,10 +153,10 @@ final class ApiApplication
 
             $classDescr = $methods[$req->method] ?? null;
             if (is_null($classDescr)) {
-                (new ErrorApiResponse("Unknown method for resource", 405))->exit();
+                return new ErrorApiResponse("Unknown method for resource", 405);
             }
             if (!is_array($classDescr) || count($classDescr) < 2) {
-                (new ErrorApiResponse("Incorrect method definition", 500))->exit();
+                return new ErrorApiResponse("Incorrect method definition", 500);
             }
 
             $class = $classDescr[0];
@@ -185,16 +181,19 @@ final class ApiApplication
             if (method_exists($class, $classMethod)) {
                 $instance = new $class($req, $response, $access);
                 $instance->$classMethod(...$args);
-                return true;
+                return $response;
             }
 
             if (MTT_DEBUG) {
-                (new ErrorApiResponse("Class method $class:$classMethod() not found", 405))->exit();
+                return new ErrorApiResponse("Class method $class:$classMethod() not found", 405);
             }
-            (new ErrorApiResponse("Class method not found", 405))->exit();
+            return new ErrorApiResponse("Class method not found", 405);
         }
 
-        return false;
+        if (MTT_DEBUG) {
+            return new ErrorApiResponse("Unknown endpoint: {$req->method} {$req->path}", 404);
+        }
+        return new ErrorApiResponse("Unknown endpoint", 404);
     }
 
 }

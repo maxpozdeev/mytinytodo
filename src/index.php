@@ -13,7 +13,8 @@ require_once(__DIR__. '/includes/api/ApiApplication.php');
 initEnvironment();
 
 if (ApiApplication::isApiRequest()) {
-    (new ApiApplication())->run();
+    $response = (new ApiApplication())->run();
+    $response->send();
     return;
 }
 
