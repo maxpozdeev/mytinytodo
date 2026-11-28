@@ -39,6 +39,16 @@ final class ApiApplication
         $this->initErrorHandlers();
         $this->registerControllers();
 
+        try {
+            $this->handle();
+        }
+        catch (AccessDeniedException $e) {
+            AccessDeniedApiResponse::exitWithMessage();
+        }
+    }
+
+    private function handle(): void
+    {
         /** @var array<string, array<string, array{0: class-string, 1: string, 2?: bool, 3?: int}>> $endpoints */
         $endpoints = require MTTINC. 'api/routes.php';
 
@@ -163,7 +173,7 @@ final class ApiApplication
             }
             else if (self::MTT_API_ENDPOINT_OWNER_CONTROLPANEL === $endpointOwner) {
                 if (!is_logged() || !is_admin()) {
-                    AccessDeniedApiResponse::exitWithMessage();
+                    throw new AccessDeniedException();
                 }
             }
 

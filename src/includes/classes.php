@@ -212,6 +212,13 @@ class ErrorApiResponse extends JsonApiResponse
 }
 
 /**
+ * Thrown when the current user has no access to the requested resource.
+ */
+class AccessDeniedException extends RuntimeException
+{
+}
+
+/**
  * Standard access denied response (HTTP 403).
  */
 class AccessDeniedApiResponse extends JsonApiResponse

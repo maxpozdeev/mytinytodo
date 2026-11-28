@@ -87,7 +87,7 @@ class TagsController extends ApiController {
             $this->response->data = $tagRepo->getSuggestions($listId, (int)$list->userId, $prefix, 8);
             return;
         }
-        AccessDeniedApiResponse::exitWithMessage();
+        throw new AccessDeniedException();
     }
 
 }
