@@ -13,7 +13,7 @@
         "vendor-dir": "src/includes/vendor"
     },
     "require": {
-        "php": ">=7.4",
+        "php": ">=8.1",
         "ext-mbstring": "*",
         "erusev/parsedown": "1.8.*",
         "symfony/polyfill-intl-normalizer": "^1.34",
