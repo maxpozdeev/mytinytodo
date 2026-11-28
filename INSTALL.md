@@ -1,14 +1,13 @@
 To use mytinytodo you need a webserver and php installed.
 
-User-frendly URLS in Apache
----------------------------
+## User-frendly URLS
+
+### Apache
+
 Put this in .htaccess file.
 ```
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^api/.*$ api.php [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . index.php [L]
@@ -26,8 +25,8 @@ Then you can enable it in myTinyTodo via configuration directives.
 
 
 
-Nginx config example
---------------------
+### Nginx
+
 ```
 server {
     listen 80;
@@ -48,12 +47,7 @@ server {
         deny all;
     }
 
-    # API routing (optional)
-    location /api/ {
-        try_files $uri /api.php?$args;
-    }
-
-    # Pretty links (optional)
+    # Pretty links and API routing (optional)
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }

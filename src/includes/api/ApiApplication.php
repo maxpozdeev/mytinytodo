@@ -22,15 +22,15 @@ final class ApiApplication
             return false;
         }
 
-        $apiPrefix = apiMakeUrl('', null, false);
+        $apiPrefix = rtrim(apiMakeUrl('', null, false), '/');
         $path = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 
-        return $path !== '' && str_starts_with($path, $apiPrefix);
+        return $path !== '' && ($path === $apiPrefix || str_starts_with($path, $apiPrefix. '/'));
     }
 
-    public function run(): void
+    public function run(bool $contextInitialized = false): void
     {
-        if (!($GLOBALS['mttApiContextInitialized'] ?? false)) {
+        if (!$contextInitialized) {
             initSessionContext(MTTSessionPolicy::Required);
             initLanguage();
             loadExtensions();
