@@ -129,7 +129,7 @@ final class WebRouter
 /**
  * Web application layer: request, router and application.
  *
- * Route definitions live in includes/routes.php.
+ * Route definitions live in includes/web/routes.php.
  */
 final class WebApplication
 {
@@ -137,7 +137,7 @@ final class WebApplication
 
     public function __construct(?WebRouter $router = null)
     {
-        $this->router = $router ?? new WebRouter(require MTTINC. 'routes.php');
+        $this->router = $router ?? new WebRouter(require MTTINC. 'web/routes.php');
     }
 
     public function run(WebRequest|string|null $request = null): void
