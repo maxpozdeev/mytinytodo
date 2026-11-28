@@ -8,7 +8,15 @@
 
 require_once(__DIR__. '/bootstrap.php');
 require_once(__DIR__. '/includes/functions.php');
+require_once(__DIR__. '/includes/api/ApiApplication.php');
 
-initEnvironment();
+if (!($GLOBALS['mttApiContextInitialized'] ?? false)) {
+    initEnvironment();
+}
+
+if (ApiApplication::isApiRequest()) {
+    (new ApiApplication())->run();
+    return;
+}
 
 (new WebApplication())->run();

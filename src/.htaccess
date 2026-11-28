@@ -4,7 +4,7 @@
 #  RewriteEngine On
 #  RewriteCond %{REQUEST_FILENAME} !-f
 #  RewriteCond %{REQUEST_FILENAME} !-d
-#  RewriteRule ^api/.*$ api.php [L]
+#  RewriteRule ^api/(.*)$ index.php?_api=/$1 [L,QSA]
 #  RewriteCond %{REQUEST_FILENAME} !-f
 #  RewriteCond %{REQUEST_FILENAME} !-d
 #  RewriteRule . index.php [L]

@@ -110,10 +110,10 @@ class ApiRequest
 
     static function getApiPath(): string
     {
-        # _path is always supported, even when URL rewriting is enabled
+        # _api is always supported, even when URL rewriting is enabled
         $pathFromQuery = null;
-        if (isset($_GET['_path']) && is_string($_GET['_path'])) {
-            $pathFromQuery = $_GET['_path'];
+        if (isset($_GET['_api']) && is_string($_GET['_api'])) {
+            $pathFromQuery = $_GET['_api'];
             if ($pathFromQuery === '' || $pathFromQuery[0] !== '/') {
                 $pathFromQuery = '/'. $pathFromQuery;
             }
@@ -124,7 +124,7 @@ class ApiRequest
         }
 /*
         $docRoot = rtrim($_SERVER['DOCUMENT_ROOT'], '/');                       # e.g. /var/www/html
-        $scriptName = substr($_SERVER['SCRIPT_FILENAME'], strlen($docRoot));    # e.g. /var/www/html/mtt/api.php --> /mtt/api.php
+        $scriptName = substr($_SERVER['SCRIPT_FILENAME'], strlen($docRoot));    # e.g. /var/www/html/mtt/index.php --> /mtt/index.php
         $uri = url_dir($scriptName). 'api/';                                    # /mtt/api/
 */
         #$uri = get_unsafe_mttinfo('mtt_uri'). 'api/';
@@ -136,7 +136,7 @@ class ApiRequest
         if ($path !== '' && 0 === strncmp($path, $uri, strlen($uri))) {
             return substr($path, strlen($uri) -1); # if request have the api prefix when pretty links are enabled
         }
-        # fallback. api.php?_path=/... is also supported when URL rewriting is enabled
+        # fallback. index.php?_api=/... is also supported when URL rewriting is enabled
         if ($pathFromQuery !== null) {
             return $pathFromQuery;
         }

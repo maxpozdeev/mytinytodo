@@ -265,14 +265,14 @@ const mtt = window.mytinytodo = {
             delete options.apiUrl;
         }
         else {
-            this.apiUrl = this.mttUrl + 'api.php?_path=/';
+            this.apiUrl = this.mttUrl + 'index.php?_api=/';
         }
         if (options.hasOwnProperty('routerPrefix')) {
             this.routerPrefix = options.routerPrefix;
             delete options.routerPrefix;
         }
         else {
-            this.routerPrefix = this.mttUrl + 'index.php?_path=/';
+            this.routerPrefix = this.mttUrl + 'index.php?p=/';
         }
         if (options.hasOwnProperty('goPrefix')) {
             this.goPrefix = options.goPrefix;

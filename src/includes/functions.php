@@ -408,7 +408,7 @@ function get_unsafe_mttinfo(string $v)
             $info['uri'] = url_dir( get_unsafe_mttinfo('url') );
             return $info['uri'];
         case 'mtt_url':
-            # Full url to script installation: directory with root api.php.
+            # Full url to script installation: directory with root index.php.
             # Used internally for api requests and assets loading.
             # No need to set if you use default directory structure. By default it's the same as 'url'.
             $info['mtt_url'] = Config::getUrl('mtt_url'); // need to have a trailing slash
@@ -495,7 +495,7 @@ function apiMakeUrl(string $path = '', ?array $qsa = null, bool $fullUrl = false
 {
     $prefix = $fullUrl ? get_unsafe_mttinfo('mtt_url') : get_unsafe_mttinfo('mtt_uri');
     if (!Env::instance()->useRewrite()) {
-        return $prefix. 'api.php?_path='. $path. ($qsa !== null ? '&'. http_build_query($qsa) : '');
+        return $prefix. 'index.php?_api='. $path. ($qsa !== null ? '&'. http_build_query($qsa) : '');
     }
     else {
         return $prefix. 'api/'. $path. ($qsa !== null ? '?'. http_build_query($qsa) : '');
