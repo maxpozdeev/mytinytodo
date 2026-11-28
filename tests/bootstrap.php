@@ -17,6 +17,6 @@ if (!file_exists(MTTPATH. 'config.php')) {
     }
 }
 
-require_once(MTTPATH. 'load.php');
+require_once(MTTPATH. 'bootstrap.php');
 
 error_reporting(E_ALL);

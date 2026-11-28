@@ -156,6 +156,216 @@ class ApiHttpTest extends TestCase
         $this->assertDenied($this->api('GET', '/lists/'. self::ALICE_PRIVATE_LIST));
     }
 
+    public function testRssFeedOfPublishedListWithoutSession(): void
+    {
+        $sessionsBefore = $this->sessionsCount();
+
+        $r = $this->page('/index.php?p=/rss&list='. self::ALICE_PUBLIC_LIST, [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('content-type: text/xml', strtolower(implode("\n", $r['headers'])));
+        $this->assertStringContainsString('<rss version="2.0"', $r['body']);
+        $this->assertStringContainsString('<item>', $r['body']);
+        $this->assertStringContainsString('Alice public task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+        $this->assertSame($sessionsBefore, $this->sessionsCount());
+    }
+
+    public function testRssFeedDeniesPrivateListWithoutKey(): void
+    {
+        $r = $this->page('/index.php?p=/rss&list='. self::ALICE_PRIVATE_LIST, [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(403, $r);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testRssFeedOfPrivateListWithFeedKey(): void
+    {
+        $this->login('alice', self::ALICE_PASSWORD);
+
+        $r = $this->api('PUT', '/lists/'. self::ALICE_PRIVATE_LIST, [
+            'action' => 'enableFeedKey',
+            'enable' => 1,
+        ]);
+        $this->assertStatus(200, $r);
+        $key = (string)($r['json']['list'][0]['feedKey'] ?? '');
+        $this->assertNotSame('', $key);
+
+        $this->cookies = [];
+        $sessionsBefore = $this->sessionsCount();
+        $r = $this->page(
+            '/index.php?p=/rss&list='. self::ALICE_PRIVATE_LIST. '&key='. rawurlencode($key),
+            ['token' => false, 'cookies' => false]
+        );
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('Alice private task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+        $this->assertSame($sessionsBefore, $this->sessionsCount());
+    }
+
+    public function testRssFeedReturns404ForUnknownList(): void
+    {
+        $r = $this->page('/index.php?p=/rss&list=99999', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(404, $r);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testWebRouteRejectsUnsupportedMethod(): void
+    {
+        $r = $this->send(
+            'POST',
+            $this->baseUrl. '/index.php?p=/rss&list='. self::ALICE_PUBLIC_LIST,
+            null,
+            ['token' => false, 'cookies' => false]
+        );
+
+        $this->assertStatus(405, $r);
+        $this->assertStringContainsString('allow: get', strtolower(implode("\n", $r['headers'])));
+        $this->assertStringContainsString('Method Not Allowed', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testExportCsvOfPublishedListWithoutSession(): void
+    {
+        $sessionsBefore = $this->sessionsCount();
+
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PUBLIC_LIST. '&format=csv', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('content-type: text/csv', strtolower(implode("\n", $r['headers'])));
+        $this->assertStringContainsString('content-disposition: attachment', strtolower(implode("\n", $r['headers'])));
+        $this->assertStringContainsString('Alice public task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+        $this->assertSame($sessionsBefore, $this->sessionsCount());
+    }
+
+    public function testExportICalOfPublishedListWithoutSession(): void
+    {
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PUBLIC_LIST. '&format=ical', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('content-type: text/calendar', strtolower(implode("\n", $r['headers'])));
+        $this->assertStringContainsString('BEGIN:VCALENDAR', $r['body']);
+        $this->assertStringContainsString('Alice public task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testExportDeniesPrivateListWithoutKey(): void
+    {
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PRIVATE_LIST. '&format=csv', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(403, $r);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testExportOfPrivateListWithFeedKey(): void
+    {
+        $this->login('alice', self::ALICE_PASSWORD);
+
+        $r = $this->api('PUT', '/lists/'. self::ALICE_PRIVATE_LIST, [
+            'action' => 'enableFeedKey',
+            'enable' => 1,
+        ]);
+        $this->assertStatus(200, $r);
+        $key = (string)($r['json']['list'][0]['feedKey'] ?? '');
+        $this->assertNotSame('', $key);
+
+        $this->cookies = [];
+        $sessionsBefore = $this->sessionsCount();
+        $r = $this->page(
+            '/index.php?p=/export&list='. self::ALICE_PRIVATE_LIST
+                . '&format=csv&key='. rawurlencode($key),
+            ['token' => false, 'cookies' => false]
+        );
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('Alice private task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+        $this->assertSame($sessionsBefore, $this->sessionsCount());
+    }
+
+    public function testExportOfOwnPrivateListWhenLoggedIn(): void
+    {
+        $this->login('alice', self::ALICE_PASSWORD);
+        $sessionsBefore = $this->sessionsCount();
+
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PRIVATE_LIST. '&format=csv');
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('Alice private task', $r['body']);
+        $this->assertSame($sessionsBefore, $this->sessionsCount());
+    }
+
+    public function testExportDeniesAnotherUserPrivateList(): void
+    {
+        $this->login('bob', self::BOB_PASSWORD);
+
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PRIVATE_LIST. '&format=csv');
+
+        $this->assertStatus(403, $r);
+    }
+
+    public function testExportWithBasicAuth(): void
+    {
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PRIVATE_LIST. '&format=csv', [
+            'basic' => ['alice', self::ALICE_APP_PASSWORD],
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(200, $r);
+        $this->assertStringContainsString('Alice private task', $r['body']);
+        $this->assertArrayNotHasKey('mtt-session', $this->cookies);
+    }
+
+    public function testExportRejectsUnsupportedFormat(): void
+    {
+        $r = $this->page('/index.php?p=/export&list='. self::ALICE_PUBLIC_LIST. '&format=xml', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(400, $r);
+    }
+
+    public function testExportHidesUnknownListFromGuest(): void
+    {
+        $r = $this->page('/index.php?p=/export&list=99999&format=csv', [
+            'token' => false,
+            'cookies' => false,
+        ]);
+
+        $this->assertStatus(403, $r);
+    }
+
+    public function testExportUnknownListForLoggedInUser(): void
+    {
+        $this->login('alice', self::ALICE_PASSWORD);
+
+        $r = $this->page('/index.php?p=/export&list=99999&format=csv');
+
+        $this->assertStatus(404, $r);
+    }
+
     public function testGuestReadsOnlyPublishedTasksAndTags(): void
     {
         $this->bootstrapGuestSession();
@@ -1141,7 +1351,7 @@ class ApiHttpTest extends TestCase
     private function api(string $method, string $path, ?array $body = null, array $options = []): array
     {
         $parts = explode('?', $path, 2);
-        $url = $this->baseUrl. '/api.php?_path='. rawurlencode($parts[0]);
+        $url = $this->baseUrl. '/index.php?_api='. rawurlencode($parts[0]);
         if (isset($parts[1])) {
             $url .= '&'. $parts[1];
         }
@@ -1173,7 +1383,7 @@ class ApiHttpTest extends TestCase
                 }
             }
         }
-        if (!$hasContentType && ($body !== null || strpos($url, '/api.php') !== false)) {
+        if (!$hasContentType && ($body !== null || strpos($url, '?_api=') !== false)) {
             $headers[] = 'Content-Type: application/json';
         }
         if (($options['token'] ?? true) && $this->token !== null) {
@@ -1325,6 +1535,14 @@ class ApiHttpTest extends TestCase
     {
         $status = $r['status'] === null ? 'null' : (string)$r['status'];
         return 'HTTP status: '. $status. "\nResponse: ". $r['body']. "\nServer log:\n". $this->serverLog();
+    }
+
+    private function sessionsCount(): int
+    {
+        $db = new SqliteDatabase(null);
+        $db->connect(['filename' => self::$root. '/db/todolist.db']);
+        $db->setPrefix('');
+        return (int)$db->sq('SELECT COUNT(*) FROM sessions');
     }
 
     private function serverLog(): string

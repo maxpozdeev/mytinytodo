@@ -67,9 +67,9 @@ if [ "$ROOT" = "$SRC" ]; then
     exit 1
 fi
 
-# Symlinks to the application. The first four are required by init.php/load.php
-# and the API; the rest are needed to serve the web interface and static files.
-for name in init.php load.php api.php includes index.php export.php feed.php content ext
+# Symlinks to the application. bootstrap.php, includes and index.php are required
+# by the entry points; the rest are needed to serve the web interface.
+for name in bootstrap.php includes index.php content ext
 do
     if [ -e "$ROOT/$name" ] || [ -L "$ROOT/$name" ]; then
         rm -rf "$ROOT/$name"
@@ -77,7 +77,7 @@ do
     ln -s "$SRC/$name" "$ROOT/$name"
 done
 
-# Config is always loaded from <root>/config.php (see load.php:requireConfig()).
+# Config is always loaded from <root>/config.php (see bootstrap.php:requireConfig()).
 if [ -n "${MTT_TEST_CONFIG_FILE:-}" ]; then
     if [ ! -f "$MTT_TEST_CONFIG_FILE" ]; then
         echo "Error: config file not found: $MTT_TEST_CONFIG_FILE"
@@ -94,7 +94,7 @@ else
     CONFIG_SOURCE=$DEFAULT_CONFIG
 fi
 
-# SQLite database is always <root>/db/todolist.db (see init.php).
+# SQLite database is always <root>/db/todolist.db (see configureDbConnection()).
 if [ -n "${MTT_TEST_SQLITE_FILE:-}" ]; then
     if [ ! -f "$MTT_TEST_SQLITE_FILE" ]; then
         echo "Error: sqlite file not found: $MTT_TEST_SQLITE_FILE"
@@ -137,9 +137,9 @@ PHP
     DB_SOURCE="created by MTTDBSetup"
 fi
 
-# PHP resolves symlinks in __FILE__/__DIR__, so init.php would use the real src/
-# as MTTPATH. The prepended bootstrap defines MTTPATH before init.php runs and
-# makes all application paths point to the fake root.
+# PHP resolves symlinks in __FILE__/__DIR__, so bootstrap.php would use the real
+# src/ as MTTPATH. The prepended bootstrap defines MTTPATH before the entry point
+# runs and makes all application paths point to the fake root.
 cat > "$BOOTSTRAP_FILE" <<'PHP'
 <?php
 if (!defined('MTTPATH')) {
