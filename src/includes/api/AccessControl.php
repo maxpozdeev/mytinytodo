@@ -8,23 +8,8 @@
 
 
 /**
- * Standard access denied response (HTTP 403).
- */
-function denyAccess(): void
-{
-    (new JsonApiResponse([
-        'ok' => false,
-        'total' => 0,
-        'list' => [],
-        'denied' => 1,
-        'error' => __('denied'),
-    ], 403))->exit();
-}
-
-
-/**
  * Access checks for the API request.
-  */
+ */
 final class AccessControl
 {
     private ApiRequest $req;
@@ -43,7 +28,7 @@ final class AccessControl
             $ownerId = $this->req->ownerUserId();
             $viewerId = userId() ?? 0;
             if ($ownerId === 0 || ($ownerId === $viewerId && !is_logged()))
-                denyAccess();
+                AccessDeniedApiResponse::exitWithMessage();
         }
         else {
             $this->checkAndGetListForRead($listId);
@@ -63,10 +48,10 @@ final class AccessControl
         if (!$list) {
             if (is_logged())
                 ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
         }
         if (!canReadList($list))
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
         return $list;
     }
 
@@ -75,14 +60,14 @@ final class AccessControl
     {
         if ($this->haveWriteAccess($listId))
             return;
-        denyAccess();
+        AccessDeniedApiResponse::exitWithMessage();
     }
 
     public function checkWriteAccessToList(AbstractTaskList $list): void
     {
         if (canWriteToList($list) && $this->req->isOwnerOfTarget())
             return;
-        denyAccess();
+        AccessDeniedApiResponse::exitWithMessage();
     }
 
 
@@ -94,7 +79,7 @@ final class AccessControl
     public function checkAndGetListForCreate(int $listId): TaskList
     {
         if (!is_logged())
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
 
         $repo = new ListRepo(DBConnection::instance());
         $ownerId = $this->req->isTargetExplicit() ? $this->req->targetUserId() : null;
@@ -102,10 +87,10 @@ final class AccessControl
         if (!$list) {
             if (is_logged())
                 ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
         }
         if (!canReadList($list) || !canCreateInList($list))
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
         return $list;
     }
 
@@ -118,7 +103,7 @@ final class AccessControl
     {
         if (canEditTask($task, $list))
             return;
-        denyAccess();
+        AccessDeniedApiResponse::exitWithMessage();
     }
 
     /**
@@ -128,7 +113,7 @@ final class AccessControl
     {
         $viewerId = userId();
         if (!is_logged() || !$viewerId || !$this->req->isOwnerOfTarget())
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
 
         if ($onlyReal && $listId === -1)
             ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
@@ -138,7 +123,7 @@ final class AccessControl
         if (!$list)
             ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
         if (!canWriteToList($list))
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
 
         return $list;
     }

@@ -500,11 +500,11 @@ class TasksController extends ApiController {
             case 'complete': $this->response->data = $this->completeTask($task); break;
             case 'note':     $this->response->data = $this->editNote($task);     break;
             case 'move':
-                if (!$isOwner) denyAccess();
+                if (!$isOwner) AccessDeniedApiResponse::exitWithMessage();
                 $this->response->data = $this->moveTask($task);
                 break;
             case 'priority':
-                if (!$isOwner) denyAccess();
+                if (!$isOwner) AccessDeniedApiResponse::exitWithMessage();
                 $this->response->data = $this->priorityTask($task);
                 break;
             case 'delete':   $this->response->data = $this->deleteTask($task);   break; //compatibility
@@ -626,7 +626,7 @@ class TasksController extends ApiController {
     function postPreviewNote(): void
     {
         if (!is_logged())
-            denyAccess();
+            AccessDeniedApiResponse::exitWithMessage();
         $note = $this->req->jsonBody['note'] ?? '';
         if (!is_string($note)) {
             $this->response->errorJsonContent("Malformed field: `note`", 400);

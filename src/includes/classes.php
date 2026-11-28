@@ -211,6 +211,29 @@ class ErrorApiResponse extends JsonApiResponse
     }
 }
 
+/**
+ * Standard access denied response (HTTP 403).
+ */
+class AccessDeniedApiResponse extends JsonApiResponse
+{
+    function __construct(?string $errorMessage = null)
+    {
+        $this->data = [
+            'ok' => false,
+            'total' => 0,
+            'list' => [],
+            'denied' => 1,
+            'error' => $errorMessage ?? __('denied'),
+        ];
+        $this->code = 403;
+    }
+
+    static function exitWithMessage(?string $errorMessage = null)
+    {
+        (new static($errorMessage))->exit();
+    }
+}
+
 abstract class ApiController
 {
     protected ApiRequest $req;
