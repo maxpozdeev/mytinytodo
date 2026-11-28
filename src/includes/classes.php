@@ -8,8 +8,6 @@
 
 class ApiRequest
 {
-    protected static $instance;
-
     public $path;
     public $method;
     public $contentType;
@@ -17,19 +15,6 @@ class ApiRequest
     protected string $targetUsername = '';  # owner of requested data (not the session user)
     protected ?int $targetUserId = null;    # id of the owner of requested data, null when not specified
     protected bool $targetExplicit = false;
-
-    public static function instance() : ApiRequest
-    {
-        if (!isset(self::$instance)) {
-            self::$instance = new ApiRequest();
-        }
-        return self::$instance;
-    }
-
-    public static function resetInstance(): void
-    {
-        self::$instance = null;
-    }
 
     function __construct() {
         $this->path = self::getApiPath();
@@ -228,15 +213,14 @@ class ErrorApiResponse extends JsonApiResponse
 
 abstract class ApiController
 {
-    /** @var ApiRequest */
-    protected $req;
+    protected ApiRequest $req;
+    protected ApiResponse $response;
+    protected AccessControl $access;
 
-    /** @var ApiResponse */
-    protected $response;
-
-    function __construct(ApiRequest $req, ApiResponse $response) {
+    function __construct(ApiRequest $req, ApiResponse $response, AccessControl $access) {
         $this->req = $req;
         $this->response = $response;
+        $this->access = $access;
     }
 
     /**

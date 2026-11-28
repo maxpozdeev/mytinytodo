@@ -24,12 +24,12 @@ class TagsController extends ApiController {
         $db = DBConnection::instance();
 
         if ($listId === -1) {
-            checkReadAccess(-1);
+            $this->access->checkReadAccess(-1);
             $publishedOnly = !$this->req->isOwnerOfTarget();
             $aTags = (new TagRepo($db))->getCloud(-1, $this->req->ownerUserId(), $publishedOnly);
         }
         else {
-            $list = checkAndGetListForRead($listId);
+            $list = $this->access->checkAndGetListForRead($listId);
             $aTags = (new TagRepo($db))->getCloud((int)$list->id, $this->req->ownerUserId());
         }
 
@@ -76,13 +76,13 @@ class TagsController extends ApiController {
         $tagRepo = new TagRepo($db);
 
         if ($listId === -1) {
-            checkReadAccess(-1);
+            $this->access->checkReadAccess(-1);
             $publishedOnly = !$this->req->isOwnerOfTarget();
             $this->response->data = $tagRepo->getSuggestions(-1, $this->req->ownerUserId(), $prefix, 8, $publishedOnly);
             return;
         }
 
-        $list = checkAndGetListForRead($listId);
+        $list = $this->access->checkAndGetListForRead($listId);
         if (canWriteToList($list) || canCreateInList($list)) {
             $this->response->data = $tagRepo->getSuggestions($listId, (int)$list->userId, $prefix, 8);
             return;

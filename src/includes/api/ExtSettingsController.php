@@ -9,7 +9,7 @@ class ExtSettingsController extends ApiController {
      */
     function get(string $ext): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
 
         /** @var ?MTTExtensionSettingsInterface $instance */
         $instance = $this->extInstance($ext);
@@ -69,7 +69,7 @@ EOD;
      */
     function put(string $ext): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
 
         /** @var ?MTTExtensionSettingsInterface $instance */
         $instance = $this->extInstance($ext);

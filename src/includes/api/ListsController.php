@@ -51,7 +51,7 @@ class ListsController extends ApiController {
      */
     function post(): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {
             case 'order': $this->response->data = $this->changeListOrder(userId()); break; //compatibility
@@ -67,7 +67,7 @@ class ListsController extends ApiController {
      */
     function put(): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {
             case 'order': $this->response->data = $this->changeListOrder(userId()); break;
@@ -88,13 +88,13 @@ class ListsController extends ApiController {
     {
         $id = (int)$id;
         if ($id === -1) {
-            checkReadAccess(-1);
+            $this->access->checkReadAccess(-1);
             $list = (new ListRepo(DBConnection::instance()))->alltasksListByUserId((int)userId());
             $this->response->data = $list->toJsonApiArray();
             return;
         }
 
-        $list = checkAndGetListForRead($id);
+        $list = $this->access->checkAndGetListForRead($id);
         $isOwner = canWriteToList($list);
         if ($isOwner)
             $this->response->data = $list->toJsonApiArray();
@@ -110,7 +110,7 @@ class ListsController extends ApiController {
      */
     function deleteId($id): void
     {
-        $list = checkAndGetListForWrite((int)$id, true);
+        $list = $this->access->checkAndGetListForWrite((int)$id, true);
         $this->response->data = $this->deleteList($list);
     }
 
@@ -125,7 +125,7 @@ class ListsController extends ApiController {
     function putId($id): void
     {
         $id = (int)$id;
-        $list = checkAndGetListForWrite((int)$id);
+        $list = $this->access->checkAndGetListForWrite((int)$id);
 
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {

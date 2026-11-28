@@ -44,7 +44,7 @@ final class ApiApplication
 
         $this->addExtensionEndpoints($endpoints);
 
-        $req = ApiRequest::instance();
+        $req = new ApiRequest();
 
         # All API requests have to check a CSRF token, except only this. //TODO: re-make
         if ($req->path !== '/session' && $req->path !== '/cp/backup/downloadLink') {
@@ -92,7 +92,7 @@ final class ApiApplication
         require_once(MTTINC. 'api/TagsController.php');
         require_once(MTTINC. 'api/AuthController.php');
         require_once(MTTINC. 'api/ExtSettingsController.php');
-        require_once(MTTINC. 'api/access.php');
+        require_once(MTTINC. 'api/AccessControl.php');
     }
 
     /**
@@ -137,6 +137,8 @@ final class ApiApplication
      */
     private function dispatch(array $endpoints, ApiRequest $req, ApiResponse $response): bool
     {
+        $access = new AccessControl($req);
+
         foreach ($endpoints as $search => $methods) {
             $m = [];
             if (!preg_match("#^$search$#", $req->path, $m)) {
@@ -156,7 +158,7 @@ final class ApiApplication
             $endpointOwner = $classDescr[3] ?? self::MTT_API_ENDPOINT_OWNER_GENERAL;
             if (self::MTT_API_ENDPOINT_OWNER_EXTENSION === $endpointOwner) {
                 if (false == ($classDescr[2] ?? false)) {
-                    checkWriteAccess();
+                    $access->checkWriteAccess();
                 }
             }
             else if (self::MTT_API_ENDPOINT_OWNER_CONTROLPANEL === $endpointOwner) {
@@ -171,7 +173,7 @@ final class ApiApplication
             }
 
             if (method_exists($class, $classMethod)) {
-                $instance = new $class($req, $response);
+                $instance = new $class($req, $response, $access);
                 $instance->$classMethod(...$args);
                 return true;
             }

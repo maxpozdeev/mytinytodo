@@ -23,7 +23,7 @@ class TasksController extends ApiController {
         }
 
         $listId = (int)_get('list');
-        checkReadAccess($listId);
+        $this->access->checkReadAccess($listId);
         $db = DBConnection::instance();
 
         if ($listId === -1) {
@@ -132,7 +132,7 @@ class TasksController extends ApiController {
             $t['pagination_limit'] = -1;
         }
 
-        if ( (_get('saveCompl') || _get('saveSort'))  && haveWriteAccess($listId))
+        if ( (_get('saveCompl') || _get('saveSort'))  && $this->access->haveWriteAccess($listId))
         {
             if (!isset($listRepo))
                 $listRepo = new ListRepo($db);
@@ -167,7 +167,7 @@ class TasksController extends ApiController {
             $this->response->errorJsonContent(__("listNotFound"), 404);
             return;
         }
-        $list = checkAndGetListForCreate($listId);
+        $list = $this->access->checkAndGetListForCreate($listId);
         $isOwner = canWriteToList($list);
         $authorId = $isOwner ? (int)$list->userId : (int)userId();
         $authorUsername = (string)(username() ?? '');
@@ -189,7 +189,7 @@ class TasksController extends ApiController {
      */
     function delete(): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
         $tasks = $this->getRequestedTasks();
         if ($tasks === null) {
             return;
@@ -216,7 +216,7 @@ class TasksController extends ApiController {
      */
     function patch(): void
     {
-        checkWriteAccess();
+        $this->access->checkWriteAccess();
         $tasks = $this->getRequestedTasks();
         if ($tasks === null) {
             return;
@@ -228,11 +228,11 @@ class TasksController extends ApiController {
             $this->response->data = $this->completeTasks($tasks);
         }
         else if (isset($body['listId'])) {
-            $list = checkAndGetListForWrite((int)$body['listId'], true);
+            $list = $this->access->checkAndGetListForWrite((int)$body['listId'], true);
             $this->response->data = $this->moveTasks($tasks, $list);
         }
         else if (isset($body['copyToListId'])) {
-            $list = checkAndGetListForWrite((int)$body['copyToListId'], true);
+            $list = $this->access->checkAndGetListForWrite((int)$body['copyToListId'], true);
             $this->response->data = $this->copyTasks($tasks, $list);
         }
         else if (isset($body['tagsAdd']) || isset($body['tagsRemove'])) {
@@ -439,7 +439,7 @@ class TasksController extends ApiController {
             $this->response->errorJsonContent(__("taskNotFound"), 404);
             return;
         }
-        checkReadAccess($task->listId);
+        $this->access->checkReadAccess($task->listId);
         $t = [
             'ok' => true,
             'total' => 1,
@@ -465,8 +465,8 @@ class TasksController extends ApiController {
             $this->response->errorJsonContent(__("taskNotFound"), 404);
             return;
         }
-        $list = checkAndGetListForRead($task->listId);
-        checkTaskForEdit($task, $list);
+        $list = $this->access->checkAndGetListForRead($task->listId);
+        $this->access->checkTaskForEdit($task, $list);
         $this->response->data = $this->deleteTask($task);
     }
 
@@ -485,8 +485,8 @@ class TasksController extends ApiController {
             $this->response->errorJsonContent(__("taskNotFound"), 404);
             return;
         }
-        $list = checkAndGetListForRead($task->listId);
-        checkTaskForEdit($task, $list);
+        $list = $this->access->checkAndGetListForRead($task->listId);
+        $this->access->checkTaskForEdit($task, $list);
         $isOwner = canWriteToList($list);
 
         $action = $this->req->jsonBody['action'] ?? '';
@@ -530,7 +530,7 @@ class TasksController extends ApiController {
             $this->response->errorJsonContent(__("taskNotFound"), 404);
             return;
         }
-        checkWriteAccess($task->listId);
+        $this->access->checkWriteAccess($task->listId);
 
         $body = $this->req->jsonBody;
         $hasAfter = array_key_exists('afterId', $body);
@@ -593,10 +593,10 @@ class TasksController extends ApiController {
     {
         $listId = (int)($this->req->jsonBody['list'] ?? 0);
         if ($listId > 0) {
-            checkAndGetListForCreate($listId);
+            $this->access->checkAndGetListForCreate($listId);
         }
         else {
-            checkWriteAccess();
+            $this->access->checkWriteAccess();
         }
         $t = array(
             'title' => trim( $this->req->jsonBody['title'] ?? '' ),
@@ -645,8 +645,8 @@ class TasksController extends ApiController {
         $curList = (int) ($this->req->jsonBody['list'] ?? 0);
         $curLater = (int) ($this->req->jsonBody['later'] ?? 0);
 
-        checkWriteAccess(); # need to be logged
-        checkReadAccess($curList);
+        $this->access->checkWriteAccess(); # need to be logged
+        $this->access->checkReadAccess($curList);
 
         /** @var array{listId:int|string,later:int|null}[] */
         $lists = $this->req->jsonBody['lists'] ?? [];
@@ -907,7 +907,7 @@ class TasksController extends ApiController {
         if ($toId <= 0 || $task->listId == $toId) {
             return $failedResult;
         }
-        $list = checkAndGetListForWrite($toId, true);
+        $list = $this->access->checkAndGetListForWrite($toId, true);
 
         if ($task->setList($list)) {
             $repo = new TaskRepo(DBConnection::instance());
@@ -1015,7 +1015,7 @@ class TasksController extends ApiController {
             return null;
         }
         foreach (array_unique($listIds) as $listId) {
-            checkWriteAccess($listId);
+            $this->access->checkWriteAccess($listId);
         }
 
         return $tasks;
