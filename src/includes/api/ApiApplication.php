@@ -45,6 +45,9 @@ final class ApiApplication
         catch (AccessDeniedException $e) {
             return new AccessDeniedApiResponse();
         }
+        catch (NotFoundException $e) {
+            return new ErrorApiResponse($e->getMessage(), 404);
+        }
     }
 
     private function handle(): ApiResponse

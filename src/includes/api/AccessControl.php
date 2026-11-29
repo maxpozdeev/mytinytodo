@@ -47,7 +47,7 @@ final class AccessControl
         $list = $repo->findRealListById($listId, $ownerId);
         if (!$list) {
             if (is_logged())
-                ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
+                throw new NotFoundException(__("listNotFound"));
             throw new AccessDeniedException();
         }
         if (!canReadList($list))
@@ -86,7 +86,7 @@ final class AccessControl
         $list = $repo->findRealListById($listId, $ownerId);
         if (!$list) {
             if (is_logged())
-                ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
+                throw new NotFoundException(__("listNotFound"));
             throw new AccessDeniedException();
         }
         if (!canReadList($list) || !canCreateInList($list))
@@ -116,12 +116,12 @@ final class AccessControl
             throw new AccessDeniedException();
 
         if ($onlyReal && $listId === -1)
-            ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
+            throw new NotFoundException(__("listNotFound"));
 
         $repo = new ListRepo(DBConnection::instance());
         $list = ($listId === -1) ? $repo->alltasksListByUserId($viewerId) : $repo->findRealListById($listId);
         if (!$list)
-            ErrorApiResponse::exitWithMessage(__("listNotFound"), 404);
+            throw new NotFoundException(__("listNotFound"));
         if (!canWriteToList($list))
             throw new AccessDeniedException();
 

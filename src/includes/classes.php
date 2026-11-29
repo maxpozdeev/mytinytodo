@@ -223,6 +223,13 @@ class AccessDeniedException extends RuntimeException
 }
 
 /**
+ * Thrown when the requested resource does not exist.
+ */
+class NotFoundException extends RuntimeException
+{
+}
+
+/**
  * Standard access denied response (HTTP 403).
  */
 class AccessDeniedApiResponse extends JsonApiResponse
