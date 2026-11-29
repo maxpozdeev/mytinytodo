@@ -19,7 +19,7 @@ function initSessionContext(MTTSessionPolicy $policy): void
     }
 
     if (!Config::$noDatabase) {
-        $hasBasicAuth = !isset(MTTVars::$isStateless) && isset($_SERVER['HTTP_AUTHORIZATION']);
+        $hasBasicAuth = null === MTTVars::$isStateless && isset($_SERVER['HTTP_AUTHORIZATION']);
         if ($hasBasicAuth) {
             MTTVars::$isStateless = true;
             checkBasicAuth();
@@ -36,7 +36,7 @@ function initSessionContext(MTTSessionPolicy $policy): void
         }
     }
 
-    if (!isset(MTTVars::$isStateless)) {
+    if (null === MTTVars::$isStateless) {
         MTTVars::$isStateless = false;
     }
 
@@ -76,7 +76,7 @@ function is_logged(bool $validateSignature = true): bool
     if ( !need_auth() )
         return true;
 
-    if ( !isset(MTTVars::$isStateless) )
+    if ( null === MTTVars::$isStateless )
         return false;
 
     if (MTTVars::$isStateless) {
@@ -96,7 +96,7 @@ function is_logged(bool $validateSignature = true): bool
 
     if ($validateSignature) {
         // actual validation is in loadUserConfig()
-        if (isset(MTTVars::$isSessionInvalid))
+        if (true === MTTVars::$isSessionInvalid)
             return false;
     }
 

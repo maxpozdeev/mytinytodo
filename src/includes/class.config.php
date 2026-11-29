@@ -172,6 +172,14 @@ class Config
         return static::$config;
     }
 
+    /**
+     * Reset the per-user configuration.
+     */
+    public static function resetUserConfig(): void
+    {
+        static::$userConfig = null;
+    }
+
     public static function get(string $key)
     {
         if (isset(static::$userConfig)) {

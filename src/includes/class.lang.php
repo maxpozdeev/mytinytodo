@@ -27,6 +27,14 @@ class Lang
         return self::$instance;
     }
 
+    /**
+     * Reset the loaded language.
+     */
+    public static function reset(): void
+    {
+        self::$instance = null;
+    }
+
     public static function loadLangOrDie($code, $die = 1)
     {
         $lang = self::instance();

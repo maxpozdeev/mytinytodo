@@ -121,7 +121,7 @@ function handleUser(string $username, string $path = '')
     if (MTTVars::$requestedUsername === '')
         return page_404();
 
-    if (isset(MTTVars::$username) && MTTVars::$requestedUsername === MTTVars::$username) {
+    if (null !== MTTVars::$username && MTTVars::$requestedUsername === MTTVars::$username) {
         MTTVars::$requestedUserId = userId();
     }
     else {

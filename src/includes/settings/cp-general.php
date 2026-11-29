@@ -1,6 +1,6 @@
 <?php
 
-if (!isset(MTTVars::$settingsPageFile)) {
+if (null === MTTVars::$settingsPageFile) {
     throw new Exception("Unexpected usage");
 }
 
