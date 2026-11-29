@@ -248,3 +248,75 @@ function requireConfig()
         die("Not installed. Run <a href=setup.php>setup.php</a> first.");
     }
 }
+
+
+/**
+ * Configure PHP error reporting and install process-level error handlers.
+ * Call this once from an entry point (index.php, mtt-cmd.php, etc).
+ */
+function initErrorHandling(): void
+{
+    ini_set('log_errors', '1');
+
+    if (MTT_DEBUG) {
+        error_reporting(E_ALL);
+        ini_set('display_errors', '1');
+        set_error_handler('mttErrorHandler'); // catch Notices, Warnings
+    }
+    else {
+        error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
+        ini_set('display_errors', '0');
+    }
+
+    // Last-resort handler for uncaught errors (boot errors, fatal worker stop).
+    // Request-level exceptions must be caught by the request boundary.
+    set_exception_handler('mttExceptionHandler');
+}
+
+
+function logThrowable(Throwable $e): void
+{
+    $text = get_class($e). ': '. $e->getMessage(). ' in '. $e->getFile(). ':'. $e->getLine();
+    if (MTT_DEBUG && count($e->getTrace()) > 0) {
+        $text .= "\n". $e->getTraceAsString();
+    }
+    error_log($text);
+}
+
+
+function mttErrorHandler($errno, $errstr, $errfile, $errline)
+{
+    if ($errno==E_ERROR || $errno==E_CORE_ERROR || $errno==E_COMPILE_ERROR || $errno==E_USER_ERROR || $errno==E_PARSE) {
+        $error = 'Error';
+    }
+    elseif ($errno==E_WARNING || $errno==E_CORE_WARNING || $errno==E_COMPILE_WARNING || $errno==E_USER_WARNING) {
+        if (error_reporting() & $errno) $error = 'Warning'; else return;
+    }
+    elseif ($errno==E_NOTICE || $errno==E_USER_NOTICE || $errno==E_DEPRECATED || $errno==E_USER_DEPRECATED) {
+        if (error_reporting() & $errno) $error = 'Notice'; else return;
+    }
+    else $error = "Error ($errno)";
+    throw new ErrorException("$error: $errstr", 0, $errno, $errfile, $errline);
+}
+
+
+function mttExceptionHandler(Throwable $e): void
+{
+    try {
+        $c = get_class($e);
+        $errText = "Exception ($c): '". $e->getMessage(). "' in ". $e->getFile(). ":". $e->getLine();
+
+        if (MTT_DEBUG) {
+            if (count($e->getTrace()) > 0) {
+                $errText .= "\n". $e->getTraceAsString();
+            }
+        }
+        http_response_code(500);
+        logAndDie($errText);
+    }
+    catch (Throwable $e) {
+        http_response_code(500);
+        logAndDie('Exception in ExceptionHandler: \''. $e->getMessage() .'\' in '. $e->getFile() .':'. $e->getLine());
+    }
+    exit;
+}

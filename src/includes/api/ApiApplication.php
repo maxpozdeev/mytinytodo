@@ -37,13 +37,16 @@ final class ApiApplication
                 loadExtensions();
             }
 
-            $this->initErrorHandlers();
             $this->registerControllers();
 
             return $this->handle();
         }
         catch (HttpException $e) {
             return $e->toResponse();
+        }
+        catch (Throwable $e) {
+            logThrowable($e);
+            return new ErrorApiResponse(MTT_DEBUG ? $e->getMessage() : 'Internal server error', 500);
         }
     }
 
@@ -77,17 +80,6 @@ final class ApiApplication
         }
 
         return $this->dispatch($endpoints, $req, new ApiResponse());
-    }
-
-    private function initErrorHandlers(): void
-    {
-        if (MTT_DEBUG) {
-            set_error_handler('myErrorHandler'); //catch Notices, Warnings
-            set_exception_handler('myExceptionHandler');
-        }
-        else {
-            ini_set('display_errors', '0');
-        }
     }
 
     private function registerControllers(): void
@@ -201,48 +193,6 @@ final class ApiApplication
         return new ErrorApiResponse("Unknown endpoint", 404);
     }
 
-}
-
-
-function myErrorHandler($errno, $errstr, $errfile, $errline)
-{
-    if ($errno==E_ERROR || $errno==E_CORE_ERROR || $errno==E_COMPILE_ERROR || $errno==E_USER_ERROR || $errno==E_PARSE) {
-        $error = 'Error';
-    }
-    elseif ($errno==E_WARNING || $errno==E_CORE_WARNING || $errno==E_COMPILE_WARNING || $errno==E_USER_WARNING) {
-        if (error_reporting() & $errno) $error = 'Warning'; else return;
-    }
-    elseif ($errno==E_NOTICE || $errno==E_USER_NOTICE || $errno==E_DEPRECATED || $errno==E_USER_DEPRECATED) {
-        if (error_reporting() & $errno) $error = 'Notice'; else return;
-    }
-    else $error = "Error ($errno)";
-    throw new Exception("$error: '$errstr' in $errfile:$errline", -1);
-}
-
-function myExceptionHandler(Throwable $e)
-{
-    try {
-        if (-1 == $e->getCode()) {
-            http_response_code(500);
-            logAndDie( $e->getMessage() );
-        }
-
-        $c = get_class($e);
-        $errText = "Exception ($c): '". $e->getMessage(). "' in ". $e->getFile(). ":". $e->getLine();
-
-        if (MTT_DEBUG) {
-            if (count($e->getTrace()) > 0) {
-                $errText .= "\n". $e->getTraceAsString();
-            }
-        }
-        http_response_code(500);
-        logAndDie($errText);
-    }
-    catch (Exception $e) {
-        http_response_code(500);
-        logAndDie('Exception in ExceptionHandler: \''. $e->getMessage() .'\' in '. $e->getFile() .':'. $e->getLine());
-    }
-    exit;
 }
 
 

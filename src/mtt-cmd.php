@@ -20,6 +20,8 @@ if ( $argc < 2 ) {
 
 require_once(__DIR__ . '/bootstrap.php');
 
+initErrorHandling();
+
 initEnvironment(false);
 
 ini_set('display_errors', '0');

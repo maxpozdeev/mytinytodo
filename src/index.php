@@ -10,6 +10,8 @@ require_once(__DIR__. '/bootstrap.php');
 require_once(__DIR__. '/includes/functions.php');
 require_once(__DIR__. '/includes/api/ApiApplication.php');
 
+initErrorHandling();
+
 initEnvironment();
 
 if (ApiApplication::isApiRequest()) {

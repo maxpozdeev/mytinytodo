@@ -178,6 +178,14 @@ final class WebApplication
         catch (HttpException $e) {
             $e->toResponse()->send();
         }
+        catch (Throwable $e) {
+            logThrowable($e);
+            if (!headers_sent()) {
+                http_response_code(500);
+                header('Content-type: text/html; charset=utf-8');
+                echo MTT_DEBUG ? '<pre>'. htmlspecialchars((string)$e). '</pre>' : '<h1>Internal Server Error</h1>';
+            }
+        }
     }
 
     private function dispatch(MTTRoute $route): void
