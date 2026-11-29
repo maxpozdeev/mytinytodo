@@ -216,17 +216,67 @@ class ErrorApiResponse extends JsonApiResponse
 }
 
 /**
+ * HTTP error that can be converted into an API response.
+ */
+class HttpException extends RuntimeException
+{
+    public function __construct(
+        private readonly int $status,
+        private readonly array|string|null $payload = null,
+        private readonly string $contentType = 'application/json'
+    ) {
+        if (is_string($payload)) {
+            parent::__construct(trim($payload));
+        }
+        else if (is_array($payload) && isset($payload['error']) && is_string($payload['error'])) {
+            parent::__construct($payload['error']);
+        }
+        else {
+            parent::__construct();
+        }
+    }
+
+    public function status(): int
+    {
+        return $this->status;
+    }
+
+    public function toResponse(): ApiResponse
+    {
+        $response = new ApiResponse();
+        $response->code = $this->status;
+        $response->contentType = $this->contentType;
+        $response->data = $this->payload ?? ['ok' => false, 'error' => $this->getMessage()];
+        return $response;
+    }
+}
+
+/**
  * Thrown when the current user has no access to the requested resource.
  */
-class AccessDeniedException extends RuntimeException
+class AccessDeniedException extends HttpException
 {
+    public function __construct(?string $errorMessage = null)
+    {
+        parent::__construct(403, [
+            'ok' => false,
+            'total' => 0,
+            'list' => [],
+            'denied' => 1,
+            'error' => $errorMessage ?? __('denied'),
+        ]);
+    }
 }
 
 /**
  * Thrown when the requested resource does not exist.
  */
-class NotFoundException extends RuntimeException
+class NotFoundException extends HttpException
 {
+    public function __construct(string $errorMessage = '')
+    {
+        parent::__construct(404, ['ok' => false, 'error' => $errorMessage]);
+    }
 }
 
 /**

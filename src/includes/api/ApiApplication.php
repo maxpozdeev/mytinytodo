@@ -30,23 +30,20 @@ final class ApiApplication
 
     public function run(bool $contextInitialized = false): ApiResponse
     {
-        if (!$contextInitialized) {
-            initSessionContext(MTTSessionPolicy::Required);
-            initLanguage();
-            loadExtensions();
-        }
-
-        $this->initErrorHandlers();
-        $this->registerControllers();
-
         try {
+            if (!$contextInitialized) {
+                initSessionContext(MTTSessionPolicy::Required);
+                initLanguage();
+                loadExtensions();
+            }
+
+            $this->initErrorHandlers();
+            $this->registerControllers();
+
             return $this->handle();
         }
-        catch (AccessDeniedException $e) {
-            return new AccessDeniedApiResponse();
-        }
-        catch (NotFoundException $e) {
-            return new ErrorApiResponse($e->getMessage(), 404);
+        catch (HttpException $e) {
+            return $e->toResponse();
         }
     }
 

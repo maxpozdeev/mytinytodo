@@ -181,29 +181,26 @@ function access_token(): string
  * Prohibits further execution if no tokens are found.
  * @return void
  */
-function check_token()
+function check_token(): void
 {
     if (MTTVars::$isStateless && need_auth()) {
         if (MTTVars::$userId) {
             return;
         }
-        http_response_code(500);
-        die("Access denied! Unexpected stateless data.\n");
+        throw new HttpException(500, "Access denied! Unexpected stateless data.\n", 'text/plain');
     }
     $token = access_token();
     if ($token == '' || !isset($_SERVER['HTTP_MTT_TOKEN']) || $_SERVER['HTTP_MTT_TOKEN'] !== $token) {
-        http_response_code(403);
         if (_server('CONTENT_TYPE') === 'application/json') {
-            header('Content-type: application/json; charset=utf-8');
-            die(json_encode([
+            throw new HttpException(403, [
                 'ok' => false,
                 'total' => 0,
                 'list' => [],
                 'denied' => 1,
                 'error' => __('denied'),
-            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            ]);
         }
-        die("Access denied! Authentication is required.\n");
+        throw new HttpException(403, "Access denied! Authentication is required.\n", 'text/plain');
     }
 }
 
@@ -297,16 +294,14 @@ function userByBasicAuth(): ?User
     return null;
 }
 
-function checkBasicAuth()
+function checkBasicAuth(): void
 {
     $user = userByBasicAuth();
     if (!$user) {
-        http_response_code(401);
         if (_server('CONTENT_TYPE') === 'application/json') {
-            header('Content-type: application/json; charset=utf-8');
-            die('{"ok":false,"error":"Authorization required","denied":1}');
+            throw new HttpException(401, ['ok' => false, 'error' => 'Authorization required', 'denied' => 1]);
         }
-        die("Authorization required\n");
+        throw new HttpException(401, "Authorization required\n", 'text/plain');
     }
     MTTVars::$user = $user->name;
     MTTVars::$username = $user->username;

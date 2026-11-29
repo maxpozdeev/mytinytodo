@@ -142,37 +142,42 @@ final class WebApplication
 
     public function run(WebRequest|string|null $request = null): void
     {
-        if (is_string($request)) {
-            $request = WebRequest::forPath($request);
+        try {
+            if (is_string($request)) {
+                $request = WebRequest::forPath($request);
+            }
+            $request ??= WebRequest::fromGlobals();
+
+            $route = $this->router->resolve($request);
+
+            if ($route->name === 'methodNotAllowed') {
+                header('Allow: '. implode(', ', $route->methods));
+            }
+
+            if ($route->auth === MTTAuthPolicy::Session) {
+                initSessionContext($route->session);
+            }
+            else if ($route->auth === MTTAuthPolicy::Stateless) {
+                initStatelessAuth();
+            }
+
+            initLanguage();
+
+            if ($route->extensions) {
+                loadExtensions();
+            }
+
+            if ($route->token && access_token() === '') {
+                update_token();
+            }
+
+            $this->dispatch($route);
+
+            MTTNotificationCenter::postDidFinishRequestNotification();
         }
-        $request ??= WebRequest::fromGlobals();
-
-        $route = $this->router->resolve($request);
-
-        if ($route->name === 'methodNotAllowed') {
-            header('Allow: '. implode(', ', $route->methods));
+        catch (HttpException $e) {
+            $e->toResponse()->send();
         }
-
-        if ($route->auth === MTTAuthPolicy::Session) {
-            initSessionContext($route->session);
-        }
-        else if ($route->auth === MTTAuthPolicy::Stateless) {
-            initStatelessAuth();
-        }
-
-        initLanguage();
-
-        if ($route->extensions) {
-            loadExtensions();
-        }
-
-        if ($route->token && access_token() === '') {
-            update_token();
-        }
-
-        $this->dispatch($route);
-
-        MTTNotificationCenter::postDidFinishRequestNotification();
     }
 
     private function dispatch(MTTRoute $route): void
