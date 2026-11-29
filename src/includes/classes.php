@@ -169,6 +169,11 @@ class ApiResponse
             header('Content-type: '. $this->contentType);
             echo $this->data;
         }
+        $this->notifyDidFinishRequest();
+    }
+
+    protected function notifyDidFinishRequest(): void
+    {
         try {
             MTTNotificationCenter::postDidFinishRequestNotification();
         }
@@ -302,6 +307,44 @@ class AccessDeniedApiResponse extends JsonApiResponse
     }
 }
 
+/**
+ * Streams a file as the response body without loading it into memory.
+ */
+class FileApiResponse extends ApiResponse
+{
+    function __construct(
+        private readonly string $filePath,
+        private readonly string $downloadName
+    ) {
+        $this->contentType = 'application/xml; charset=utf-8';
+        $this->code = 200;
+    }
+
+    function send(): void
+    {
+        $downloadName = str_replace(["\r", "\n"], '', $this->downloadName);
+
+        http_response_code($this->code);
+        header('Content-type: '. $this->contentType);
+        header('Content-disposition: attachment; filename='. $downloadName);
+
+        $fh = fopen($this->filePath, 'r');
+        if (!$fh) {
+            http_response_code(500);
+            echo "Couldn't open file";
+            $this->notifyDidFinishRequest();
+            return;
+        }
+
+        while (!feof($fh)) {
+            echo fgets($fh, 4096);
+        }
+        fclose($fh);
+
+        $this->notifyDidFinishRequest();
+    }
+}
+
 abstract class ApiController
 {
     protected ApiRequest $req;
@@ -312,6 +355,15 @@ abstract class ApiController
         $this->req = $req;
         $this->response = $response;
         $this->access = $access;
+    }
+
+    /**
+     * Returns the response object. A controller may replace it with a
+     * specialized response (e.g. FileApiResponse).
+     */
+    public function response(): ApiResponse
+    {
+        return $this->response;
     }
 
     /**

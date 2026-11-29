@@ -155,13 +155,18 @@ final class ApiApplication
             if (is_null($classDescr)) {
                 return new ErrorApiResponse("Unknown method for resource", 405);
             }
-            if (!is_array($classDescr) || count($classDescr) < 2) {
+            if (!is_array($classDescr) || count($classDescr) < 2 || !is_string($classDescr[0]) || !is_string($classDescr[1])) {
                 return new ErrorApiResponse("Incorrect method definition", 500);
             }
 
             $class = $classDescr[0];
             $classMethod = $classDescr[1];
             $endpointOwner = $classDescr[3] ?? self::MTT_API_ENDPOINT_OWNER_GENERAL;
+
+            if (!is_subclass_of($class, ApiController::class)) {
+                return new ErrorApiResponse("Incorrect controller class", 500);
+            }
+
             if (self::MTT_API_ENDPOINT_OWNER_EXTENSION === $endpointOwner) {
                 if (false == ($classDescr[2] ?? false)) {
                     $access->checkWriteAccess();
@@ -181,7 +186,7 @@ final class ApiApplication
             if (method_exists($class, $classMethod)) {
                 $instance = new $class($req, $response, $access);
                 $instance->$classMethod(...$args);
-                return $response;
+                return $instance->response();
             }
 
             if (MTT_DEBUG) {

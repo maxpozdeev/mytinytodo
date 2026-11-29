@@ -84,8 +84,7 @@ class BackupController extends \ApiController implements \MTTControlPanelHttpApi
             ];
             return;
         }
-        $download->printFile();
-        exit();
+        $this->response = new \FileApiResponse($download->filename, 'backup.xml');
     }
 
     function _postRestore(bool $isLocal = false)
