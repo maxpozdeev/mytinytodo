@@ -309,13 +309,13 @@ class TaskRepo
     public function deleteTaskById(int $id): int
     {
         $db = DBConnection::instance();
-        $db->ex("BEGIN");
-        $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id=?", [$id]);
-        //NB: we do not delete unused tags from tags table
-        $db->dq("DELETE FROM {$db->prefix}todolist WHERE id=?", [$id]);
-        $deleted = $db->affected();
-        $db->ex("COMMIT");
-        return $deleted;
+        return $db->transaction(function () use ($id, $db): int
+        {
+            $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id=?", [$id]);
+            //NB: we do not delete unused tags from tags table
+            $db->dq("DELETE FROM {$db->prefix}todolist WHERE id=?", [$id]);
+            return $db->affected();
+        });
     }
 
 
@@ -350,10 +350,9 @@ class TaskRepo
         }
 
         $anchorOw = (int)$anchor['ow'];
-        $newOw = null;
 
-        $this->db->ex("BEGIN");
-        try {
+        $newOw = $this->db->transaction(function () use ($listId, $compl, $anchorOw, $isAfter, $task): int
+        {
             if ($isAfter) {
                 # is there a gap right after the anchor?
                 $nextOw = $this->db->sq(
@@ -389,12 +388,8 @@ class TaskRepo
                 }
             }
             $this->db->ex("UPDATE {$this->db->prefix}todolist SET ow=? WHERE id=?", [$newOw, $task->id]);
-            $this->db->ex("COMMIT");
-        }
-        catch (Exception $e) {
-            $this->db->ex("ROLLBACK");
-            throw $e;
-        }
+            return $newOw;
+        });
 
         $task->ow = $newOw;
         return true;
@@ -423,19 +418,14 @@ class TaskRepo
             return 0;
         }
         $step = 10;
-        $this->db->ex("BEGIN");
-        try {
+        $this->db->transaction(function () use ($ids, $step): void
+        {
             $ow = $step;
             foreach ($ids as $id) {
                 $this->db->ex("UPDATE {$this->db->prefix}todolist SET ow=? WHERE id=?", [$ow, $id]);
                 $ow += $step;
             }
-            $this->db->ex("COMMIT");
-        }
-        catch (Exception $e) {
-            $this->db->ex("ROLLBACK");
-            throw $e;
-        }
+        });
         return count($ids);
     }
 
@@ -456,9 +446,9 @@ class TaskRepo
             return [];
         }
 
-        $changed = [];
-        $this->db->ex("BEGIN");
-        try {
+        return $this->db->transaction(function () use ($tasks, $addTagIds, $removeTagIds): array
+        {
+            $changed = [];
             foreach ($tasks as $task) {
                 foreach ($addTagIds as $tagId) {
                     $exists = (int)$this->db->sq(
@@ -484,14 +474,8 @@ class TaskRepo
                     }
                 }
             }
-            $this->db->ex("COMMIT");
-        }
-        catch (Exception $e) {
-            $this->db->ex("ROLLBACK");
-            throw $e;
-        }
-
-        return array_map('intval', array_keys($changed));
+            return array_map('intval', array_keys($changed));
+        });
     }
 
 
@@ -524,14 +508,14 @@ class TaskRepo
         $sqlSet = implode(',', $fields);
         $values[] = $task->id;
 
-        $this->db->ex("BEGIN");
-        if (isset($fv['list_id'])) {
-            $this->db->ex("UPDATE {$this->db->prefix}tag2task SET list_id=? WHERE task_id=?", [$task->listId, $task->id]);
-        }
-        $this->db->ex("UPDATE {$this->db->prefix}todolist SET $sqlSet WHERE id=?", $values);
-        $affected = $this->db->affected();
-        $this->db->ex("COMMIT");
-        return $affected;
+        return $this->db->transaction(function () use ($fv, $sqlSet, $values, $task): int
+        {
+            if (isset($fv['list_id'])) {
+                $this->db->ex("UPDATE {$this->db->prefix}tag2task SET list_id=? WHERE task_id=?", [$task->listId, $task->id]);
+            }
+            $this->db->ex("UPDATE {$this->db->prefix}todolist SET $sqlSet WHERE id=?", $values);
+            return $this->db->affected();
+        });
     }
 
 
@@ -548,62 +532,62 @@ class TaskRepo
             $a['ow'] = 10 + (int)$this->db->sq("SELECT MAX(ow) FROM {$this->db->prefix}todolist WHERE list_id=? AND compl=?",
                     [$task->listId, $task->isCompleted ? 1 : 0]);
 
-            $this->db->ex("BEGIN");
-            //TODO:parent_id
-            $this->db->dq("INSERT INTO {$this->db->prefix}todolist "
-                    . "(uuid,list_id,author_id,title,note,d_created,d_edited,prio,duedate,compl,d_completed,ow,extra) "
-                    . "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    [$task->uuid, $task->listId, $task->authorId, $task->title, $task->note, $task->d_created,
-                    $task->d_edited, $task->priority, $task->duedate, $a['compl'], $task->d_completed, $a['ow'], $a['extra']] );
-
-            $task->id = (int) $this->db->lastInsertId();
-            $task->ow = $a['ow'];
-
-            if ($task->tagNames)
+            $this->db->transaction(function () use ($task, $list, $a): void
             {
-                $tagRepo = new TagRepo($this->db);
-                $tags = $tagRepo->getTags($task->tagNames, $list->userId);
-                foreach ($tags as $tag) {
-                    $this->db->ex(
-                        "INSERT INTO {$this->db->prefix}tag2task (task_id,tag_id,list_id) VALUES (?,?,?)",
-                        array($task->id, $tag->id, $task->listId)
-                    );
+                //TODO:parent_id
+                $this->db->dq("INSERT INTO {$this->db->prefix}todolist "
+                        . "(uuid,list_id,author_id,title,note,d_created,d_edited,prio,duedate,compl,d_completed,ow,extra) "
+                        . "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        [$task->uuid, $task->listId, $task->authorId, $task->title, $task->note, $task->d_created,
+                        $task->d_edited, $task->priority, $task->duedate, $a['compl'], $task->d_completed, $a['ow'], $a['extra']] );
+
+                $task->id = (int) $this->db->lastInsertId();
+                $task->ow = $a['ow'];
+
+                if ($task->tagNames)
+                {
+                    $tagRepo = new TagRepo($this->db);
+                    $tags = $tagRepo->getTags($task->tagNames, $list->userId);
+                    foreach ($tags as $tag) {
+                        $this->db->ex(
+                            "INSERT INTO {$this->db->prefix}tag2task (task_id,tag_id,list_id) VALUES (?,?,?)",
+                            array($task->id, $tag->id, $task->listId)
+                        );
+                    }
+                    $task->setTags($tags);
                 }
-                $task->setTags($tags);
-            }
-            else {
-                $task->setTags([]);
-            }
-            $this->db->ex("COMMIT");
+                else {
+                    $task->setTags([]);
+                }
+            });
         }
         else {
             # Update record
             $a = $task->toArray();
             //TODO: if completed flag was changed we have to update the $ow
 
-            $this->db->ex("BEGIN");
-
-            $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE task_id=?", [$task->id]);
-            if ($task->tagNames)
+            $this->db->transaction(function () use ($task, $list, $a): void
             {
-                $tagRepo = new TagRepo($this->db);
-                $tags = $tagRepo->getTags($task->tagNames, $list->userId);
-                foreach ($tags as $tag) {
-                    $this->db->ex(
-                        "INSERT INTO {$this->db->prefix}tag2task (task_id,tag_id,list_id) VALUES (?,?,?)",
-                        array($task->id, $tag->id, $task->listId)
-                    );
+                $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE task_id=?", [$task->id]);
+                if ($task->tagNames)
+                {
+                    $tagRepo = new TagRepo($this->db);
+                    $tags = $tagRepo->getTags($task->tagNames, $list->userId);
+                    foreach ($tags as $tag) {
+                        $this->db->ex(
+                            "INSERT INTO {$this->db->prefix}tag2task (task_id,tag_id,list_id) VALUES (?,?,?)",
+                            array($task->id, $tag->id, $task->listId)
+                        );
+                    }
+                    $task->setTags($tags);
                 }
-                $task->setTags($tags);
-            }
-            else {
-                $task->setTags([]);
-            }
+                else {
+                    $task->setTags([]);
+                }
 
-            $this->db->dq("UPDATE {$this->db->prefix}todolist SET title=?,note=?,prio=?,duedate=?,d_edited=?,extra=? WHERE id=?",
-                [$task->title, $task->note, $task->priority, $task->duedate, $task->d_edited, $a['extra'],  $task->id] );
-
-            $this->db->ex("COMMIT");
+                $this->db->dq("UPDATE {$this->db->prefix}todolist SET title=?,note=?,prio=?,duedate=?,d_edited=?,extra=? WHERE id=?",
+                    [$task->title, $task->note, $task->priority, $task->duedate, $task->d_edited, $a['extra'],  $task->id] );
+            });
         }
     }
 
@@ -645,13 +629,13 @@ class TaskRepo
         }
         $strIds = implode(',', $ids);
         $db = DBConnection::instance();
-        $db->ex("BEGIN");
-        $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id IN ($strIds)");
-        //NB: we do not delete unused tags from tags table
-        $db->dq("DELETE FROM {$db->prefix}todolist WHERE id IN ($strIds)");
-        $deleted = $db->affected();
-        $db->ex("COMMIT");
-        return $deleted;
+        return $db->transaction(function () use ($strIds, $db): int
+        {
+            $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id IN ($strIds)");
+            //NB: we do not delete unused tags from tags table
+            $db->dq("DELETE FROM {$db->prefix}todolist WHERE id IN ($strIds)");
+            return $db->affected();
+        });
     }
 
 }

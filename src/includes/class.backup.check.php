@@ -90,45 +90,45 @@ class Check
     {
         $db = DBConnection::instance();
 
-        $db->ex("BEGIN");
-
-        // Task without list
-        $count = (int)$db->sq("SELECT COUNT(*) FROM {$db->prefix}todolist WHERE list_id NOT IN (SELECT id FROM {$db->prefix}lists)");
-        if ($count > 0) {
-            // Move to new list
-            $repo = new ListRepo($db);
-            $listID = $repo->createList("Restored tasks", userId());
-            $db->ex("UPDATE {$db->prefix}todolist SET list_id=? WHERE list_id NOT IN (SELECT id FROM {$db->prefix}lists)", [$listID]);
-        }
-
-        //Tags
-        $db->ex("DELETE FROM {$db->prefix}tags WHERE id NOT IN (SELECT tag_id FROM {$db->prefix}tag2task)");
-        $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id NOT IN (SELECT id FROM {$db->prefix}todolist)");
-        $db->ex("DELETE FROM {$db->prefix}tag2task WHERE tag_id NOT IN (SELECT id FROM {$db->prefix}tags)");
-
-        //Non-unique tags replace with first unique
-        $uniqTag = [];
-        $replace = [];
-        $q = $db->dq("SELECT id,name FROM {$db->prefix}tags t LEFT JOIN {$db->prefix}tag2task tt ON t.id=tt.tag_id GROUP BY id ORDER BY id");
-        while ($r = $q->fetchAssoc()) {
-            $v = mb_strtolower((string)$r['name'], 'UTF-8');
-            if (!isset($uniqTag[$v])) {
-                $uniqTag[$v] = $r['id'];
+        return $db->transaction(function () use ($db): bool
+        {
+            // Task without list
+            $count = (int)$db->sq("SELECT COUNT(*) FROM {$db->prefix}todolist WHERE list_id NOT IN (SELECT id FROM {$db->prefix}lists)");
+            if ($count > 0) {
+                // Move to new list
+                $repo = new ListRepo($db);
+                $listID = $repo->createList("Restored tasks", userId());
+                $db->ex("UPDATE {$db->prefix}todolist SET list_id=? WHERE list_id NOT IN (SELECT id FROM {$db->prefix}lists)", [$listID]);
             }
-            else {
-                $replace[$r['id']] = $uniqTag[$v];
+
+            //Tags
+            $db->ex("DELETE FROM {$db->prefix}tags WHERE id NOT IN (SELECT tag_id FROM {$db->prefix}tag2task)");
+            $db->ex("DELETE FROM {$db->prefix}tag2task WHERE task_id NOT IN (SELECT id FROM {$db->prefix}todolist)");
+            $db->ex("DELETE FROM {$db->prefix}tag2task WHERE tag_id NOT IN (SELECT id FROM {$db->prefix}tags)");
+
+            //Non-unique tags replace with first unique
+            $uniqTag = [];
+            $replace = [];
+            $q = $db->dq("SELECT id,name FROM {$db->prefix}tags t LEFT JOIN {$db->prefix}tag2task tt ON t.id=tt.tag_id GROUP BY id ORDER BY id");
+            while ($r = $q->fetchAssoc()) {
+                $v = mb_strtolower((string)$r['name'], 'UTF-8');
+                if (!isset($uniqTag[$v])) {
+                    $uniqTag[$v] = $r['id'];
+                }
+                else {
+                    $replace[$r['id']] = $uniqTag[$v];
+                }
             }
-        }
-        foreach ($replace as $id => $newId) {
-            $db->ex("UPDATE {$db->prefix}tag2task SET tag_id=? WHERE tag_id=?", [$newId, $id]);
-        }
-        $db->ex("DELETE FROM {$db->prefix}tags WHERE id NOT IN (SELECT tag_id FROM {$db->prefix}tag2task)");
+            foreach ($replace as $id => $newId) {
+                $db->ex("UPDATE {$db->prefix}tag2task SET tag_id=? WHERE tag_id=?", [$newId, $id]);
+            }
+            $db->ex("DELETE FROM {$db->prefix}tags WHERE id NOT IN (SELECT tag_id FROM {$db->prefix}tag2task)");
 
 
-        // TODO: tag2task no list ?
+            // TODO: tag2task no list ?
 
-        $db->ex("COMMIT");
-        return true;
+            return true;
+        });
     }
 
 }

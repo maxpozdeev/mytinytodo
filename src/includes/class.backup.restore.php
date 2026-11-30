@@ -102,40 +102,46 @@ class Restore
             return false;
         }
 
-        $this->beginRestore();
+        try {
+            $this->beginRestore();
 
-        $tables = array_keys($this->tableItem);
+            $tables = array_keys($this->tableItem);
 
-        // Enumerate tables
-        do {
-            if ($reader->nodeType != XMLReader::ELEMENT) {
-                error_log("Unexpected element '{$reader->name}' of type: {$reader->nodeType}");
-                break;
+            // Enumerate tables
+            do {
+                if ($reader->nodeType != XMLReader::ELEMENT) {
+                    error_log("Unexpected element '{$reader->name}' of type: {$reader->nodeType}");
+                    break;
+                }
+                //error_log("Found table '{$reader->name}'");
+
+                $result = null;
+                if (in_array($reader->name, $tables)) {
+                    $result = $this->readTable($this->tableItem[$reader->name][0], $this->tableItem[$reader->name][1]);
+                }
+                else {
+                    continue; // Unexpected table, just skip
+                }
+                if (is_null($result)) {
+                    $this->cancelRestore();
+                    return false; // Incorrect format, error is set, stop
+                }
+
+            } while ($this->moveNextElementSameLevel());
+
+            if ($this->dbVersion === '1.8') {
+                $this->update18to20();
             }
-            //error_log("Found table '{$reader->name}'");
 
-            $result = null;
-            if (in_array($reader->name, $tables)) {
-                $result = $this->readTable($this->tableItem[$reader->name][0], $this->tableItem[$reader->name][1]);
-            }
-            else {
-                continue; // Unexpected table, just skip
-            }
-            if (is_null($result)) {
-                $this->cancelRestore();
-                return false; // Incorrect format, error is set, stop
-            }
+            $this->endRestore();
 
-        } while ($this->moveNextElementSameLevel());
-
-        if ($this->dbVersion === '1.8') {
-            $this->update18to20();
+            $reader->close();
+            return true;
         }
-
-        $this->endRestore();
-
-        $reader->close();
-        return true;
+        catch (\Throwable $e) {
+            $this->cancelRestore();
+            throw $e;
+        }
     }
 
     function moveNextElement(?string $el = null): ?bool
@@ -273,7 +279,7 @@ class Restore
     private function beginRestore()
     {
         $db = DBConnection::instance();
-        $db->ex("BEGIN");
+        $db->beginTransaction();
         foreach ($this->tableItem as $a) {
             $table = $db->prefix. $a[0];
             if ($db::DBTYPE == DBConnection::DBTYPE_POSTGRES) {
@@ -299,7 +305,7 @@ class Restore
     private function endRestore()
     {
         $db = DBConnection::instance();
-        $db->ex("COMMIT");
+        $db->commit();
         // vacuum? optimize?
         foreach ($this->endRestoreQueries as $query) {
             $db->ex($query);
@@ -309,7 +315,7 @@ class Restore
     private function cancelRestore()
     {
         $db = DBConnection::instance();
-        $db->ex("ROLLBACK");
+        $db->rollbackIfActive();
         foreach ($this->autoincState as $table => $autoinc) {
             $db->ex("ALTER TABLE $table AUTO_INCREMENT = ". (int)$autoinc);
         }

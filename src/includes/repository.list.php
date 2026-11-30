@@ -278,15 +278,16 @@ class ListRepo
      */
     public function deleteListById(int $listId): int
     {
-        $this->db->ex("BEGIN");
-        $this->db->ex("DELETE FROM {$this->db->prefix}lists WHERE id=?", [$listId]);
-        $affected = $this->db->affected();
-        if ($affected) {
-            $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE list_id=?", [$listId]);
-            $this->db->ex("DELETE FROM {$this->db->prefix}todolist WHERE list_id=?", [$listId]);
-        }
-        $this->db->ex("COMMIT");
-        return $affected;
+        return $this->db->transaction(function () use ($listId): int
+        {
+            $this->db->ex("DELETE FROM {$this->db->prefix}lists WHERE id=?", [$listId]);
+            $affected = $this->db->affected();
+            if ($affected) {
+                $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE list_id=?", [$listId]);
+                $this->db->ex("DELETE FROM {$this->db->prefix}todolist WHERE list_id=?", [$listId]);
+            }
+            return $affected;
+        });
     }
 
 
@@ -298,13 +299,13 @@ class ListRepo
      */
     public function deleteCompletedTasksInList(int $listId): int
     {
-        $this->db->ex("BEGIN");
-        $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE task_id IN
-            (SELECT id FROM {$this->db->prefix}todolist WHERE list_id=? and compl=1)",
-                array($listId));
-        $this->db->ex("DELETE FROM {$this->db->prefix}todolist WHERE list_id=? and compl=1", [$listId]);
-        $affected = $this->db->affected();
-        $this->db->ex("COMMIT");
-        return $affected;
+        return $this->db->transaction(function () use ($listId): int
+        {
+            $this->db->ex("DELETE FROM {$this->db->prefix}tag2task WHERE task_id IN
+                (SELECT id FROM {$this->db->prefix}todolist WHERE list_id=? and compl=1)",
+                    array($listId));
+            $this->db->ex("DELETE FROM {$this->db->prefix}todolist WHERE list_id=? and compl=1", [$listId]);
+            return $this->db->affected();
+        });
     }
 }

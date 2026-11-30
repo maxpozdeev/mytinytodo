@@ -28,6 +28,11 @@ class DBConnection
         return self::$instance;
     }
 
+    public static function isInitialized(): bool
+    {
+        return isset(self::$instance);
+    }
+
     public static function setTablePrefix(string $prefix)
     {
         $db = self::instance();
@@ -84,6 +89,78 @@ abstract class AbstractDatabase
             throw new Exception("Incorrect table prefix");
         }
         $this->prefix = $prefix;
+    }
+
+    private int $transactionDepth = 0;
+
+    /**
+     * Run the callback inside a transaction and roll back on any Throwable.
+     *
+     * Nested transactions are not supported: a second beginTransaction()
+     * call throws LogicException.
+     *
+     * @return mixed the callback result
+     */
+    public function transaction(callable $callback): mixed
+    {
+        $this->beginTransaction();
+        try {
+            $result = $callback();
+            $this->commit();
+            return $result;
+        }
+        catch (Throwable $e) {
+            try {
+                $this->rollback();
+            }
+            catch (Throwable $rollbackError) {
+                error_log('Transaction rollback failed: '. $rollbackError->getMessage());
+            }
+            throw $e;
+        }
+    }
+
+    public function beginTransaction(): void
+    {
+        if ($this->transactionDepth > 0) {
+            throw new LogicException('Nested transactions are not supported');
+        }
+        $this->ex('BEGIN');
+        $this->transactionDepth = 1;
+    }
+
+    public function commit(): void
+    {
+        if ($this->transactionDepth === 0) {
+            return;
+        }
+        $this->ex('COMMIT');
+        $this->transactionDepth = 0;
+    }
+
+    public function rollback(): void
+    {
+        if ($this->transactionDepth === 0) {
+            return;
+        }
+        try {
+            $this->ex('ROLLBACK');
+        }
+        finally {
+            $this->transactionDepth = 0;
+        }
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionDepth > 0;
+    }
+
+    public function rollbackIfActive(): void
+    {
+        if ($this->transactionDepth > 0) {
+            $this->rollback();
+        }
     }
 
     /**
