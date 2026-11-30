@@ -10,6 +10,14 @@ class MTTFilterCenter
 {
     private static $filters = [];
 
+    /**
+     * Drop all registered filters, useful between requests.
+     */
+    public static function clear(): void
+    {
+        self::$filters = [];
+    }
+
     public static function addFilterCallbackForAction(string $action, callable $callback): bool
     {
         if (!isset(self::$filters[$action])) {

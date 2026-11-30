@@ -164,7 +164,7 @@ final class WebApplication
             initLanguage();
 
             if ($route->extensions) {
-                loadExtensions();
+                loadAndInitExtensions();
             }
 
             if ($route->token && access_token() === '') {

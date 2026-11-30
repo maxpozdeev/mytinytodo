@@ -14,6 +14,14 @@ class MTTNotificationCenter
     private static $observers = [];
 
     /**
+     * Drop all registered observers. Useful between requests.
+     */
+    public static function clear(): void
+    {
+        self::$observers = [];
+    }
+
+    /**
      * @param string $notification
      * @param MTTNotificationObserverInterface $observer
      * @return void

@@ -55,6 +55,16 @@ final class MTTMarkdown
         self::$instanceArgs = $constructorArgs;
         self::$instance = null;
     }
+
+    /**
+     * Reset to the default converter. Useful between requests.
+     */
+    public static function reset(): void
+    {
+        self::$instanceClass = MTTParsedownWrapper::class;
+        self::$instanceArgs = [];
+        self::$instance = null;
+    }
 }
 
 interface MTTTitleMarkupInterface
@@ -115,6 +125,16 @@ final class MTTTitleMarkup
         }
         self::$instanceClass = $class;
         self::$instanceArgs = $constructorArgs;
+        self::$instance = null;
+    }
+
+    /**
+     * Reset to the default converter. Useful between requests.
+     */
+    public static function reset(): void
+    {
+        self::$instanceClass = MTTTitleMarkupConverter::class;
+        self::$instanceArgs = [];
         self::$instance = null;
     }
 }

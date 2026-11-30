@@ -478,16 +478,82 @@ class MTTExtensionLoaderException extends Exception {}
 class MTTExtensionLoader
 {
     private static $exts = [];
+    private static bool $configured = false;
 
     /**
-     *
-     * @throws Exception
+     * Read configured extensions and create their instances once per process.
+     * Then call initLoaded() on every app request.
+     */
+    public static function loadConfigured(): void
+    {
+        if (self::$configured) {
+            return;
+        }
+        self::$configured = true;
+
+        $extensions = Config::getList('extensions');
+        if (!$extensions) {
+            return;
+        }
+
+        foreach ($extensions as $ext) {
+            if (!is_string($ext)) {
+                continue;
+            }
+            try {
+                self::loadInstance($ext);
+            }
+            catch (Throwable $e) {
+                if (MTT_DEBUG) {
+                    throw $e;
+                }
+                error_log("Error while loading extension '$ext': ". $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Initialize loaded extensions for the current request.
+     */
+    public static function initLoaded(): void
+    {
+        foreach (self::$exts as $ext => $instance) {
+            try {
+                Lang::instance()->loadExtensionLang($ext);
+                $instance->init();
+            }
+            catch (Throwable $e) {
+                if (MTT_DEBUG) {
+                    throw $e;
+                }
+                error_log("Error while initializing extension '$ext': ". $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Backward-compatible single-extension loader.
+     * The main request flow uses loadConfigured() + initLoaded().
      */
     public static function loadExtension(string $ext): bool
     {
-        if (isset(self::$exts[$ext])) {
-            error_log("Extension '$ext' is already registered");
+        if (!self::loadInstance($ext)) {
             return false;
+        }
+        Lang::instance()->loadExtensionLang($ext);
+        self::$exts[$ext]->init();
+        return true;
+    }
+
+    /**
+     * Load one extension instance without calling init().
+     *
+     * @throws Exception
+     */
+    private static function loadInstance(string $ext): bool
+    {
+        if (isset(self::$exts[$ext])) {
+            return true;
         }
 
         $loader = MTT_EXT. $ext. '/loader.php';
@@ -517,11 +583,7 @@ class MTTExtensionLoader
             throw new MTTExtensionLoaderException("Failed to load extension '$ext': bundleId does not conforms to extension dir");
         }
 
-        Lang::instance()->loadExtensionLang($ext);
-
-        $instance->init();
         self::$exts[$ext] = $instance;
-
         return true;
     }
 

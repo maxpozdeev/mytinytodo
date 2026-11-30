@@ -34,7 +34,7 @@ final class ApiApplication
             if (!$contextInitialized) {
                 initSessionContext(MTTSessionPolicy::Required);
                 initLanguage();
-                loadExtensions();
+                loadAndInitExtensions();
             }
 
             $this->registerControllers();

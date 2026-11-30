@@ -529,28 +529,10 @@ function routerGetUserGoPrefix(string $user = ''): string
     return $prefix;
 }
 
-function loadExtensions()
+function loadAndInitExtensions(): void
 {
-    $a = Config::getList('extensions');
-    if (!$a)
-        return;
-    foreach ($a as $ext) {
-        if (is_string($ext)) {
-            try {
-                MTTExtensionLoader::loadExtension($ext);
-            }
-            catch (MTTExtensionLoaderException $e) {
-                error_log($e->getMessage());
-            }
-            catch (Exception $e) {
-                if (MTT_DEBUG)
-                    throw $e;
-                else
-                    error_log("Error while loading extension '$ext': ". $e->getMessage());
-            }
-
-        }
-    }
+    MTTExtensionLoader::loadConfigured();
+    MTTExtensionLoader::initLoaded();
 }
 
 function get_filever(string $dir, string $filename, ?string $ext = null)
