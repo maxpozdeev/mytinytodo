@@ -46,7 +46,16 @@ final class ApiApplication
         }
         catch (Throwable $e) {
             logThrowable($e);
-            return new ErrorApiResponse(MTT_DEBUG ? $e->getMessage() : 'Internal server error', 500);
+            if (MTT_DEBUG) {
+                $c = get_class($e);
+                $errText = "$c: '". $e->getMessage(). "' in ". $e->getFile(). ":". $e->getLine();
+                // if (count($e->getTrace()) > 0) {
+                //     $errText .= "\n". $e->getTraceAsString();
+                // }
+            }
+            else
+                $errText = 'Internal server error';
+            return new ErrorApiResponse($errText, 500);
         }
     }
 
