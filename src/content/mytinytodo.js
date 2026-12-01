@@ -1313,8 +1313,8 @@ const mtt = window.mytinytodo = {
                     if (forTaskFilter)
                         a.push('^' + filter.tag);
                 }
-                else if (forTaskFilter || filter.tagId > 0) {
-                    // in tag names mode skip synthetic filters such as 'no tags' (tagId=-1)
+                else if (forTaskFilter || filter.tagId != -1) {
+                    // in tag names mode skip synthetic filters such as 'no tags'/'any tag' (tagId=-1)
                     a.push(filter.tag);
                 }
             }
@@ -1361,16 +1361,26 @@ const mtt = window.mytinytodo = {
         if (p.tags) {
             let i = -100;
             const aTags = [];
+            let special = null;
             for (let tag of p.tags.split(',')) {
                 tag = tag.trim();
-                if (tag.startsWith('^')) {
-                    tag = tag.replace(/^[\^]+/, '');
-                    aTags.push([--i, tag, true]);
+                if (tag === '')
+                    continue;
+                if (tag === '^') {
+                    special = [-1, '^', false]; // no tags, same as tag cloud click
                 }
-                else
+                else if (tag === '^^') {
+                    special = [-1, '^', true]; // any tag, same as tag cloud click
+                }
+                else if (tag.startsWith('^')) {
+                    aTags.push([--i, tag.replace(/^\^+/, ''), true]);
+                }
+                else {
                     aTags.push([--i, tag, false]);
+                }
             }
-            p.tags = aTags;
+            // 'no tags' and 'any tag' are exclusive: they win over ordinary tags in the same url
+            p.tags = special ? [special] : aTags;
         }
 
         return p;
