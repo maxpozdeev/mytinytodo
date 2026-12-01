@@ -1265,6 +1265,13 @@ const mtt = window.mytinytodo = {
                 tag = '^';
                 exclude = true
             }
+            if (tagId == -1) {
+                // 'no tags' and 'any tag' are exclusive filters: drop all other selected tags
+                const current = (this._filters.length === 1) ? this._filters[0] : null;
+                if (current && current.tagId == -1 && !!current.exclude === !!exclude)
+                    return false;
+                this.clear();
+            }
             for (const filter of this._filters) {
                 if (filter.tagId && filter.tagId == tagId)
                     return false;
@@ -1296,18 +1303,22 @@ const mtt = window.mytinytodo = {
             return false;
         },
 
-        getTags(withExcluded)
+        getTags(forTaskFilter)
         {
             const a = [];
             for (const filter of this._filters) {
-                if (filter.tagId) {
-                    if (filter.exclude && withExcluded)
-                        a.push('^'+ filter.tag);
-                    else if (!filter.exclude)
-                        a.push(filter.tag)
+                if (!filter.tagId)
+                    continue;
+                if (filter.exclude) {
+                    if (forTaskFilter)
+                        a.push('^' + filter.tag);
+                }
+                else if (forTaskFilter || filter.tagId > 0) {
+                    // in tag names mode skip synthetic filters such as 'no tags' (tagId=-1)
+                    a.push(filter.tag);
                 }
             }
-            return a.join(withExcluded ? ',' : ', ');
+            return a.join(forTaskFilter ? ',' : ', ');
         },
 
         prepareTagHtml(tagId, tag, classes)
