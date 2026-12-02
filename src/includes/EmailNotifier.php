@@ -110,16 +110,11 @@ class EmailNotifier implements MTTNotificationObserverInterface
     /**
      * Build the subject and the HTML body of the "task created" e-mail.
      *
-     * @param null|string $siteTitle Null means the current site title
      * @return array{0: string, 1: string}
      */
-    public static function buildTaskCreatedMessage(Task $task, string $listName, string $url, ?string $siteTitle = null): array
+    public static function buildTaskCreatedMessage(Task $task, string $listName, string $url): array
     {
-        if ($siteTitle === null) {
-            $siteTitle = (string)get_unsafe_mttinfo('title');
-        }
-        $mttTitle = str_replace(["\r", "\n"], '', $siteTitle);
-        $subject = '['. $mttTitle. '] New task #'. (int)$task->id;
+        $subject = 'New task #'. (int)$task->id;
         $authorUsername = (string)($task->authorUsername ?? '');
         if ($authorUsername === '') {
             $authorUsername = '<Unknown>';
