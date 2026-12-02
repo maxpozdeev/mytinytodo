@@ -1109,6 +1109,7 @@ class ApiHttpTest extends TestCase
         $this->assertSame(2, $copy['prio']);
         $this->assertSame(20300115, $copy['dueInt']);
         $this->assertStringContainsString('alice-tag', (string)$copy['tags']);
+        $this->assertSame('alice', $copy['authorUsername'] ?? null);
         $this->assertSame(1, $copy['compl']);
         $this->assertNotSame($source['dateInt'], $copy['dateInt']);
         $this->assertNotSame($source['dateCompleted'], $copy['dateCompleted']);

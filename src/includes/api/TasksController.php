@@ -393,10 +393,14 @@ class TasksController extends ApiController {
     private function copyTasks(array $tasks, TaskList $list): ?array
     {
         $keepDates = boolval($this->req->jsonBody['keepDates'] ?? false);
+        # The author of a copy is the user who copies the tasks, not the owner of the target list
+        $authorId = (int)userId();
+        $authorUsername = (string)(username() ?? '');
         $repo = new TaskRepo(DBConnection::instance());
         $ids = [];
         foreach ($tasks as $task) {
-            $copy = Task::create($task->title, $list->id, (int)$list->userId);
+            $copy = Task::create($task->title, $list->id, $authorId);
+            $copy->authorUsername = $authorUsername;
             $copy->setNote($task->note ?? '');
             $copy->setPriority($task->priority);
             $copy->setDuedate($task->duedate !== '' ? $task->duedate : null);
