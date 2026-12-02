@@ -1699,6 +1699,9 @@ function prepareTaskBlocks(item)
     const multiselect = flag.canSelectTasks
         ? `<div class="task-multiselect mtt-show-on-select-tasks"><label><input type="checkbox" name="seltask" class="mtt-multi-task" value="${id}"><label></div>`
         : '';
+    const dateHtml = '<div class="task-date">' + prepareInlineDate(item) + '</div>';
+    // In "show date inline" mode the date belongs to the title line.
+    const dateInlineMode = mtt.options.showdateInline ? true : false;
     return '' +
         '<div class="task-block">' +
             '<div class="task-left">' +
@@ -1714,10 +1717,11 @@ function prepareTaskBlocks(item)
                         '<span class="task-title">' + prepareTaskTitleInlineHtml(item.title) + '</span> ' +
                         (curList.id == -1 ? prepareListNameInline(item) : '') +
                         '<span class="task-tags">' + prepareTagsStr(item) + '</span>' +
-                        '<div class="task-date">' + prepareInlineDate(item) + '</div>' +
+                        (dateInlineMode ? dateHtml : '') +
                     '</div>' +
                     '<div class="task-through-right">' + prepareDueDate(item) + "</div>" +
                 '</div>' +
+                (dateInlineMode ? '' : '<div class="task-middle-bottom">' + dateHtml + '</div>') +
             "</div>" +
 
             (editable ? '<div class="task-actions"><div class="taskactionbtn"></div></div>' : '') +

@@ -955,7 +955,7 @@ li.task-row .task-multiselect {
   display: block;
 }
 #mtt.show-date.date-inline .task-date {
-  display: inline-block; /* for RTL */
+  display: inline; /* inline-block for RTL - need to test */
   margin:0;
   margin-left:3px;
 }
@@ -1001,7 +1001,8 @@ li.task-row.task-completed .duedate { /*font-size:0.8rem;*/ display:none; }
 #tasklist li.task-row.past  .duedate { color: var(--color-duedate-past); }
 
 #tasklist li.task-row.task-completed  { opacity:0.6; }
-#tasklist li.task-row.task-completed .task-through { text-decoration:line-through; }
+#tasklist li.task-row.task-completed .task-through,
+#tasklist li.task-row.task-completed .task-middle-bottom { text-decoration:line-through; }
 #tasklist li.task-row.task-completed:hover { opacity:1.0; }
 
 #tasklist li.task-row.not-in-tagpreview  {
@@ -1854,11 +1855,6 @@ li.mtt-item-hidden { display:none; }
     margin-top: 0.5rem;
   }
 
-  .task-date {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .task-note-block {
     padding-left: 0.625rem;
     padding-right: 0.625rem;
@@ -1874,7 +1870,6 @@ li.mtt-item-hidden { display:none; }
     content:'\279d\20'; /* Use another arrow, because Rightwards Arrow U+2192 is ugly in Noto font used in some Androids */
   }
 
-  #tasklist li.task-row .task-through { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #tasklist li.task-row.task-expanded .task-note-block { display:none; }
 
   .task-toggle { display:none; }
