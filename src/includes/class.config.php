@@ -107,6 +107,10 @@ class Config
         # New tasks counter
         'newTaskCounter'     => array('default' => 0, 'type'=>'i'),
         'newTaskCounterIcon' => array('default' => 0, 'type'=>'i'),
+
+        # E-mail notifications about new tasks in user's lists
+        'emailNotifyNewTaskByOthers' => array('default' => 0, 'type' => 'i'),
+        'emailNotifyNewTaskByMe'     => array('default' => 0, 'type' => 'i'),
     );
 
     public static function loadAppConfig(): void

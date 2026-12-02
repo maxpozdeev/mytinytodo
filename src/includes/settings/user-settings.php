@@ -21,6 +21,7 @@ if (null === MTTVars::$settingsPageFile) {
   <div id="settings_menu">
     <p><a href="<?php mtturl('settings/general'); ?>"><?php _e('set_general');?></a></p>
     <p><a href="<?php mtturl('settings/account'); ?>"><?php _e('set_account');?></a></p>
+    <p><a href="<?php mtturl('settings/notifications'); ?>"><?php _e('set_notifications');?></a></p>
   </div>
 
   <div id="settings_content">

@@ -37,6 +37,8 @@ final class ApiApplication
                 loadAndInitExtensions();
             }
 
+            EmailNotifier::register();
+
             $this->registerControllers();
 
             return $this->handle();

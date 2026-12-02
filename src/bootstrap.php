@@ -61,6 +61,7 @@ require_once(MTTINC. 'class.dbconnection.php');
 require_once(MTTINC. 'class.config.php');
 require_once(MTTINC. 'class.lang.php');
 require_once(MTTINC. 'notifications.php');
+require_once(MTTINC. 'EmailNotifier.php');
 require_once(MTTINC. 'filters.php');
 require_once(MTTINC. 'markup.php');
 require_once(MTTINC. 'entities.php');
