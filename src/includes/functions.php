@@ -636,6 +636,14 @@ function suggestedMailFrom(): string
     return "mytinytodo@$host";
 }
 
+function suggestedMailFromName(): string
+{
+    $mailFromName = Config::getConfig()->get('title');
+    if ($mailFromName === '')
+        $mailFromName = 'myTinyTodo';
+    return $mailFromName;
+}
+
 
 function mtt_mail(string $to, string $subject, string $message)
 {
@@ -656,8 +664,12 @@ function mtt_mail(string $to, string $subject, string $message)
 
         $mail->XMailer = "myTinyTodo Mailer";
         $mailFrom = Config::getConfig()->get('mailFrom');
+        if ($mailFrom === '')
+            $mailFrom = suggestedMailFrom();
         $mailFromName = Config::getConfig()->get('mailFromName');
-        $mail->setFrom($mailFrom === '' ? suggestedMailFrom() : $mailFrom, $mailFromName === '' ? 'myTinyTodo' : $mailFromName);
+        if ($mailFromName === '')
+            $mailFromName = suggestedMailFromName();
+        $mail->setFrom($mailFrom, $mailFromName);
 
         if (defined('MTT_MAILER_DSN')) {
             $dsn = explode('?', (string)MTT_MAILER_DSN)[0]; # ignore query params
