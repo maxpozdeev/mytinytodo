@@ -52,5 +52,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: |
+            index:org.opencontainers.image.source=https://github.com/maxpozdeev/mytinytodo
           cache-from: type=gha
           cache-to: type=gha,mode=max
