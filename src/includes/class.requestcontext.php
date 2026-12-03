@@ -24,6 +24,10 @@ final class RequestContext
     ) {
     }
 
+    private ?int $targetUserId = null;
+    private string $targetUsername = '';
+    private bool $targetExplicit = false;
+
     /**
      * Build a context from the current globals after session/language init.
      */
@@ -74,12 +78,38 @@ final class RequestContext
 
     public function isTargetExplicit(): bool
     {
-        return $this->request->isTargetExplicit();
+        return $this->targetExplicit;
     }
 
     public function targetUserId(): ?int
     {
-        return $this->request->targetUserId();
+        return $this->targetUserId;
+    }
+
+    public function targetUsername(): string
+    {
+        return $this->targetUsername;
+    }
+
+    public function setTargetUser(?int $id, string $username = ''): void
+    {
+        $this->targetUserId = $id;
+        $this->targetExplicit = ($id !== null);
+        $this->targetUsername = $username;
+
+        // Keep legacy template/URL helpers in sync.
+        MTTVars::$requestedUserId = $id;
+        MTTVars::$requestedUsername = $username;
+    }
+
+    public function resetTargetUser(): void
+    {
+        $this->targetUserId = null;
+        $this->targetExplicit = false;
+        $this->targetUsername = '';
+
+        MTTVars::$requestedUserId = 0;
+        MTTVars::$requestedUsername = '';
     }
 
     /**

@@ -25,12 +25,12 @@ class TagsController extends ApiController {
 
         if ($listId === -1) {
             $this->access->checkReadAccess(-1);
-            $publishedOnly = !$this->req->isOwnerOfTarget();
-            $aTags = (new TagRepo($db))->getCloud(-1, $this->req->ownerUserId(), $publishedOnly);
+            $publishedOnly = !$this->context->isOwnerOfTarget();
+            $aTags = (new TagRepo($db))->getCloud(-1, $this->context->ownerUserId(), $publishedOnly);
         }
         else {
             $list = $this->access->checkAndGetListForRead($listId);
-            $aTags = (new TagRepo($db))->getCloud((int)$list->id, $this->req->ownerUserId());
+            $aTags = (new TagRepo($db))->getCloud((int)$list->id, $this->context->ownerUserId());
         }
 
         $this->response->data = $this->cloudToArray($aTags);
@@ -77,8 +77,8 @@ class TagsController extends ApiController {
 
         if ($listId === -1) {
             $this->access->checkReadAccess(-1);
-            $publishedOnly = !$this->req->isOwnerOfTarget();
-            $this->response->data = $tagRepo->getSuggestions(-1, $this->req->ownerUserId(), $prefix, 8, $publishedOnly);
+            $publishedOnly = !$this->context->isOwnerOfTarget();
+            $this->response->data = $tagRepo->getSuggestions(-1, $this->context->ownerUserId(), $prefix, 8, $publishedOnly);
             return;
         }
 

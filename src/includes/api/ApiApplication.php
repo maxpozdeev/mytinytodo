@@ -83,14 +83,13 @@ final class ApiApplication
             ControlPanelApiController::mergeEndpoints($endpoints);
         }
 
-        $req->resetTargetUser(); // target user is set by controllers for /user/{username}/... routes
-
         $errorResponse = $this->applyMethodOverride($req);
         if ($errorResponse !== null) {
             return $errorResponse;
         }
 
         $context = RequestContext::fromGlobals($req, DBConnection::instance());
+        $context->resetTargetUser(); // target user is set by controllers for /user/{username}/... routes
 
         return $this->dispatch($endpoints, $req, new ApiResponse(), $context);
     }
@@ -189,7 +188,7 @@ final class ApiApplication
             }
 
             if (method_exists($class, $classMethod)) {
-                $instance = new $class($req, $response, $access);
+                $instance = new $class($req, $response, $access, $context);
                 $instance->$classMethod(...$args);
                 return $instance->response();
             }

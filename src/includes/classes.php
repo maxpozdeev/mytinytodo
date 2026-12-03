@@ -12,9 +12,6 @@ class ApiRequest
     public $method;
     public $contentType;
     public $jsonBody;
-    protected string $targetUsername = '';  # owner of requested data (not the session user)
-    protected ?int $targetUserId = null;    # id of the owner of requested data, null when not specified
-    protected bool $targetExplicit = false;
 
     function __construct() {
         $this->path = self::getApiPath();
@@ -28,69 +25,6 @@ class ApiRequest
             $this->jsonBody = [];
         }
         return $this->jsonBody;
-    }
-
-    /**
-     * Id of the owner of the requested data.
-     * Falls back to the current authernticated user when no target user was specified explicitly.
-     */
-    function ownerUserId(): int
-    {
-        return $this->targetUserId ?? (userId() ?? 0);
-    }
-
-    /**
-     * Id of the explicitly requested user.
-     * null when no target user was specified.
-     */
-    function targetUserId(): ?int
-    {
-        return $this->targetUserId;
-    }
-
-    function targetUsername(): string
-    {
-        return (string)$this->targetUsername;
-    }
-
-    function isTargetExplicit(): bool
-    {
-        return $this->targetExplicit;
-    }
-
-    /**
-     * Determines whether the current user (viewer) owns the requested data.
-     *
-     * Always returns false for guests.
-     *
-     * If the route targets a specific user — via the URI /user/{username}
-     * or the query parameter user={username} — returns true only when
-     * {username} matches the authenticated user (i.e. the viewer owns
-     * the resource); otherwise returns false.
-     *
-     * If the route has no user target, returns true for an authenticated user.
-     *
-     * {@see ApiController::resolveTargetUser}
-     */
-    function isOwnerOfTarget(): bool
-    {
-        return is_logged() && $this->ownerUserId() === userId();
-    }
-
-    function setTargetUser(?int $id, string $username = '')
-    {
-        $this->targetUserId = $id;
-        $this->targetExplicit = ($id !== null);
-        $this->targetUsername = $username;
-        MTTVars::$requestedUserId = $id;
-        MTTVars::$requestedUsername = $username;
-    }
-
-    function resetTargetUser(): void
-    {
-        $this->targetUserId = null;
-        $this->targetExplicit = false;
-        $this->targetUsername = '';
     }
 
     static function getApiPath(): string
@@ -350,11 +284,18 @@ abstract class ApiController
     protected ApiRequest $req;
     protected ApiResponse $response;
     protected AccessControl $access;
+    protected RequestContext $context;
 
-    function __construct(ApiRequest $req, ApiResponse $response, AccessControl $access) {
+    function __construct(
+        ApiRequest $req,
+        ApiResponse $response,
+        AccessControl $access,
+        RequestContext $context
+    ) {
         $this->req = $req;
         $this->response = $response;
         $this->access = $access;
+        $this->context = $context;
     }
 
     /**
@@ -374,7 +315,7 @@ abstract class ApiController
      */
     protected function resolveTargetUser(?string $username, bool $required = false): bool
     {
-        $this->req->resetTargetUser();
+        $this->context->resetTargetUser();
 
         $username = trim((string)$username);
         if ($username === '') {
@@ -385,20 +326,20 @@ abstract class ApiController
             return true;
         }
 
-        $sessionUsername = username();
+        $sessionUsername = $this->context->viewerUsername();
         if ($sessionUsername !== null && $username === $sessionUsername) {
-            $targetUserId = userId();
+            $targetUserId = $this->context->viewerUserId();
         }
         else {
-            $targetUserId = (new UserRepo(DBConnection::instance()))->findUserIdByUsername($username);
+            $targetUserId = (new UserRepo($this->context->db()))->findUserIdByUsername($username);
         }
 
-        if (!$targetUserId || (!need_auth() && $targetUserId !== userId())) {
+        if (!$targetUserId || (!$this->context->isMultiuser() && $targetUserId !== $this->context->viewerUserId())) {
             $this->response->errorJsonContent("User not found", 404);
             return false;
         }
 
-        $this->req->setTargetUser((int)$targetUserId, $username);
+        $this->context->setTargetUser((int)$targetUserId, $username);
         return true;
     }
 }

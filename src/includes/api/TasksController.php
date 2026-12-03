@@ -28,8 +28,8 @@ class TasksController extends ApiController {
 
         if ($listId === -1) {
             $listRepo = new ListRepo($db);
-            $publicOnly = !$this->req->isOwnerOfTarget();
-            $lists = array_keys($listRepo->findListNamesByUserId($this->req->ownerUserId(), $publicOnly));
+            $publicOnly = !$this->context->isOwnerOfTarget();
+            $lists = array_keys($listRepo->findListNamesByUserId($this->context->ownerUserId(), $publicOnly));
         }
         else {
             $lists = [ $listId ];
@@ -301,7 +301,7 @@ class TasksController extends ApiController {
 
         $allIds = array_values(array_unique(array_merge($addIds, $removeIds)));
         $tagRepo = new TagRepo(DBConnection::instance());
-        $tags = $tagRepo->getTagsByIds($allIds, $this->req->ownerUserId());
+        $tags = $tagRepo->getTagsByIds($allIds, $this->context->ownerUserId());
         if (count($tags) !== count($allIds)) {
             $this->response->errorJsonContent("Tag not found", 404);
             return null;

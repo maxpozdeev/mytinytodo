@@ -21,8 +21,8 @@ class ListsController extends ApiController {
 
         $db = DBConnection::instance();
         $repo = new ListRepo($db);
-        $ownerId = $this->req->ownerUserId();
-        $isOwner = $this->req->isOwnerOfTarget();
+        $ownerId = $this->context->ownerUserId();
+        $isOwner = $this->context->isOwnerOfTarget();
 
         $t = [
             'time' => time(),
