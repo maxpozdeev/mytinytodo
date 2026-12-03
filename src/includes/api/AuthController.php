@@ -22,7 +22,7 @@ class AuthController extends ApiController {
 
     private function login(): ?array
     {
-        $t = array('logged' => 0, 'ok' => false);
+        $t = array('ok' => false, 'logged' => 0);
         if (!need_auth()) {
             $t['disabled'] = 1;
             return $t;
@@ -39,9 +39,9 @@ class AuthController extends ApiController {
 
         if ( isPasswordEqualsToHash($password, $u['pwhash'] ) ) {
             updateSessionLogged(true, $u);
+            $t['ok'] = true;
             $t['token'] = update_token();
             $t['logged'] = 1;
-            $t['ok'] = true;
         }
         else {
             $t['ok'] = false;
@@ -53,14 +53,18 @@ class AuthController extends ApiController {
     private function logout(): ?array
     {
         if (!need_auth()) {
-            $t['disabled'] = 1;
-            return $t;
+            return [
+                'ok' => false,
+                'disabled' => 1,
+            ];
         }
         updateSessionLogged(false);
         update_token();
         session_regenerate_id(true);
-        $t = array('logged' => 0);
-        return $t;
+        return [
+            'ok' => true,
+            'logged' => 0,
+        ];
     }
 
     private function createSession(): ?array
