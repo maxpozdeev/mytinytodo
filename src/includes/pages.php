@@ -66,7 +66,7 @@ function redirectWithHashRoute(array $hash)
 function jsOptions()
 {
     // Here we can use URIs instead of full URLs.
-    $homeUrl = htmlspecialchars(Config::getUrl('url') ?? '');
+    $homeUrl = htmlspecialchars(Config::getConfig()->getUrl('url') ?? '');
     if ($homeUrl == '') {
         $homeUrl = get_mttinfo('mtt_uri');
     }

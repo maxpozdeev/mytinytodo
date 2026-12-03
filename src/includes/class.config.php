@@ -176,6 +176,11 @@ class Config
         return static::$config;
     }
 
+    public static function getUserConfig(): ?ConfigDictionary
+    {
+        return isset(static::$userConfig) ? static::$userConfig : null;
+    }
+
     /**
      * Reset the per-user configuration.
      */
@@ -192,33 +197,6 @@ class Config
                 return $v;
         }
         return static::$config->get($key);
-    }
-
-
-    public static function getUrl(string $key)
-    {
-        if (isset(static::$userConfig)) {
-            $v = static::$userConfig->getUrl($key);
-            if (! is_null($v))
-                return $v;
-        }
-        static::$config->getUrl($key);
-    }
-
-    public static function getList(string $key): ?array
-    {
-        $a = static::get($key);
-        if (is_null($a)) {
-            return null;
-        }
-        else if (!is_array($a)) {
-            error_log("Unexpected type in Config for key '$key' (array expected)");
-            return null;
-        }
-        else if (!array_is_list($a)) {
-            return array_values($a);
-        }
-        return $a;
     }
 
 
@@ -528,15 +506,16 @@ class ConfigDictionary
             return null;
     }
 
-    public function getUrl(string $key)
+    public function getUrl(string $key): ?string
     {
         $url = '';
         if ( isset($this->config[$key]) )
             $url = $this->config[$key];
         else if ( isset($this->schema) && isset($this->schema[$key]) )
             $url = $this->schema[$key]['default'];
-        else return null;
-        return str_replace( ["\r","\n"], '', $url );
+        else
+            return null;
+        return str_replace( ["\r","\n"], '', (string)$url );
     }
 
     public function getList(string $key): ?array

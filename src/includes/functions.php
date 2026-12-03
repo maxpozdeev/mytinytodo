@@ -251,7 +251,8 @@ function setup_and_start_session()
     */
 
     $lifetime = 5184000; # 60 days session cookie lifetime
-    $path = url_dir(Config::get('url')=='' ? getRequestUri() : Config::getUrl('url'));
+    $configUrl = Config::getConfig()->getUrl('url') ?? '';
+    $path = url_dir($configUrl === '' ? getRequestUri() : $configUrl);
 
     session_set_cookie_params([
         'lifetime' => $lifetime,
@@ -388,7 +389,7 @@ function get_unsafe_mttinfo(string $v)
             # Prefix for pretty links. Used for links to lists or exports.
             # ex: http://my.site/  or  http://my.site/mytinytodo/
             # Should not contain a query string. Have to be set in config if custom port is used or wrong detection.
-            $info['url'] = Config::getUrl('url');
+            $info['url'] = Config::getConfig()->getUrl('url') ?? '';
             if ($info['url'] == '') {
                 $is_https = is_https();
                 # server port is a part of HTTP_HOST
@@ -406,7 +407,7 @@ function get_unsafe_mttinfo(string $v)
             # Full url to script installation: directory with root index.php.
             # Used internally for api requests and assets loading.
             # No need to set if you use default directory structure. By default it's the same as 'url'.
-            $info['mtt_url'] = Config::getUrl('mtt_url'); // need to have a trailing slash
+            $info['mtt_url'] = Config::getConfig()->getUrl('mtt_url') ?? '';; // need to have a trailing slash
             if ($info['mtt_url'] == '') {
                 $info['mtt_url'] = url_dir( get_unsafe_mttinfo('url'), false );
             }

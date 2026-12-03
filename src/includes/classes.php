@@ -432,7 +432,7 @@ class MTTExtensionLoader
         }
         self::$configured = true;
 
-        $extensions = Config::getList('extensions');
+        $extensions = Config::getConfig()->getList('extensions');
         if (!$extensions) {
             return;
         }
