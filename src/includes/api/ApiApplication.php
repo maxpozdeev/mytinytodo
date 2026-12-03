@@ -90,7 +90,9 @@ final class ApiApplication
             return $errorResponse;
         }
 
-        return $this->dispatch($endpoints, $req, new ApiResponse());
+        $context = RequestContext::fromGlobals($req, DBConnection::instance());
+
+        return $this->dispatch($endpoints, $req, new ApiResponse(), $context);
     }
 
     private function registerControllers(): void
@@ -144,9 +146,9 @@ final class ApiApplication
     /**
      * @param array<string, array<string, array{0: class-string, 1: string, 2?: bool, 3?: int}>> $endpoints
      */
-    private function dispatch(array $endpoints, ApiRequest $req, ApiResponse $response): ApiResponse
+    private function dispatch(array $endpoints, ApiRequest $req, ApiResponse $response, RequestContext $context): ApiResponse
     {
-        $access = new AccessControl($req);
+        $access = new AccessControl($context);
 
         foreach ($endpoints as $search => $methods) {
             $m = [];

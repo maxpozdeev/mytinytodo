@@ -7,16 +7,19 @@
 */
 
 
+require_once(MTTINC. 'class.requestcontext.php');
+
+
 /**
  * Access checks for the API request.
  */
 final class AccessControl
 {
-    private ApiRequest $req;
+    private RequestContext $context;
 
-    public function __construct(ApiRequest $req)
+    public function __construct(RequestContext $context)
     {
-        $this->req = $req;
+        $this->context = $context;
     }
 
     /**
@@ -25,9 +28,9 @@ final class AccessControl
     public function checkReadAccess(int $listId): void
     {
         if ($listId === -1) {
-            $ownerId = $this->req->ownerUserId();
-            $viewerId = userId() ?? 0;
-            if ($ownerId === 0 || ($ownerId === $viewerId && !is_logged()))
+            $ownerId = $this->context->ownerUserId();
+            $viewerId = $this->context->viewerUserId() ?? 0;
+            if ($ownerId === 0 || ($ownerId === $viewerId && !$this->context->isLogged()))
                 throw new AccessDeniedException();
         }
         else {
@@ -42,15 +45,15 @@ final class AccessControl
      */
     public function checkAndGetListForRead(int $listId): TaskList
     {
-        $repo = new ListRepo(DBConnection::instance());
-        $ownerId = $this->req->isTargetExplicit() ? $this->req->targetUserId() : null;
+        $repo = new ListRepo($this->context->db());
+        $ownerId = $this->context->isTargetExplicit() ? $this->context->targetUserId() : null;
         $list = $repo->findRealListById($listId, $ownerId);
         if (!$list) {
-            if (is_logged())
+            if ($this->context->isLogged())
                 throw new NotFoundException(__("listNotFound"));
             throw new AccessDeniedException();
         }
-        if (!canReadList($list))
+        if (!$this->canReadList($list))
             throw new AccessDeniedException();
         return $list;
     }
@@ -65,7 +68,7 @@ final class AccessControl
 
     public function checkWriteAccessToList(AbstractTaskList $list): void
     {
-        if (canWriteToList($list) && $this->req->isOwnerOfTarget())
+        if ($this->canWriteToList($list) && $this->context->isOwnerOfTarget())
             return;
         throw new AccessDeniedException();
     }
@@ -78,18 +81,18 @@ final class AccessControl
      */
     public function checkAndGetListForCreate(int $listId): TaskList
     {
-        if (!is_logged())
+        if (!$this->context->isLogged())
             throw new AccessDeniedException();
 
-        $repo = new ListRepo(DBConnection::instance());
-        $ownerId = $this->req->isTargetExplicit() ? $this->req->targetUserId() : null;
+        $repo = new ListRepo($this->context->db());
+        $ownerId = $this->context->isTargetExplicit() ? $this->context->targetUserId() : null;
         $list = $repo->findRealListById($listId, $ownerId);
         if (!$list) {
-            if (is_logged())
+            if ($this->context->isLogged())
                 throw new NotFoundException(__("listNotFound"));
             throw new AccessDeniedException();
         }
-        if (!canReadList($list) || !canCreateInList($list))
+        if (!$this->canReadList($list) || !$this->canCreateInList($list))
             throw new AccessDeniedException();
         return $list;
     }
@@ -101,7 +104,7 @@ final class AccessControl
      */
     public function checkTaskForEdit(Task $task, TaskList $list): void
     {
-        if (canEditTask($task, $list))
+        if ($this->canEditTask($task, $list))
             return;
         throw new AccessDeniedException();
     }
@@ -111,18 +114,18 @@ final class AccessControl
      */
     public function checkAndGetListForWrite(int $listId, bool $onlyReal = false): AbstractTaskList
     {
-        $viewerId = userId();
-        if (!is_logged() || !$viewerId || !$this->req->isOwnerOfTarget())
+        $viewerId = $this->context->viewerUserId();
+        if (!$this->context->isLogged() || !$viewerId || !$this->context->isOwnerOfTarget())
             throw new AccessDeniedException();
 
         if ($onlyReal && $listId === -1)
             throw new NotFoundException(__("listNotFound"));
 
-        $repo = new ListRepo(DBConnection::instance());
+        $repo = new ListRepo($this->context->db());
         $list = ($listId === -1) ? $repo->alltasksListByUserId($viewerId) : $repo->findRealListById($listId);
         if (!$list)
             throw new NotFoundException(__("listNotFound"));
-        if (!canWriteToList($list))
+        if (!$this->canWriteToList($list))
             throw new AccessDeniedException();
 
         return $list;
@@ -130,23 +133,75 @@ final class AccessControl
 
     public function haveWriteAccess(?int $listId = null): bool
     {
-        if (!is_logged())
+        if (!$this->context->isLogged())
             return false;
 
         # currently a logged user have write access to own lists only
-        if (!$this->req->isOwnerOfTarget())
+        if (!$this->context->isOwnerOfTarget())
             return false;
-        $reqUserId = $this->req->ownerUserId();
+        $userId = $this->context->ownerUserId();
 
         // check list exist
         if ($listId !== null && $listId != -1)
         {
-            $db = DBConnection::instance();
+            $db = $this->context->db();
             $count = $db->sq("SELECT COUNT(*) FROM {$db->prefix}lists WHERE id=? AND user_id=?",
-                array($listId, $reqUserId));
+                array($listId, $userId));
             if (!$count)
                 return false;
         }
         return true;
+    }
+
+    // below are copies of global procs from functions.php
+    // canReadList, canWriteToList, canCreateInList, canEditTask
+
+
+    private function canReadList(TaskList $list, string $feedKey = ''): bool
+    {
+        $viewerId = $this->context->viewerUserId();
+
+        if (!$this->context->isMultiuser() && $viewerId !== $list->userId)
+            return false;
+
+        if ($list->published === TaskList::ACCESS_READ_ONLY || $list->published === TaskList::ACCESS_READ_AND_CREATE)
+            return true;
+
+        if ($this->context->isLogged() && $viewerId === $list->userId)
+            return true;
+
+        $key = (string)($list->extra['feedKey'] ?? '');
+        if ($key !== '' && $key === $feedKey)
+            return true;
+
+        return false;
+    }
+
+    private function canWriteToList(AbstractTaskList $list): bool
+    {
+        if ($list->id === null || $list->userId === null)
+            return false;
+        return $this->context->isLogged()
+            && $this->context->viewerUserId() === $list->userId;
+    }
+
+    private function canCreateInList(TaskList $list): bool
+    {
+        if (!$this->context->isLogged())
+            return false;
+        return $this->context->viewerUserId() === $list->userId
+            || $list->published === TaskList::ACCESS_READ_AND_CREATE;
+    }
+
+    private function canEditTask(Task $task, TaskList $list): bool
+    {
+        if (!$this->context->isLogged())
+            return false;
+        $viewerId = $this->context->viewerUserId();
+        if ($viewerId === $list->userId)
+            return true;
+        return $list->published === TaskList::ACCESS_READ_AND_CREATE
+            && $task->authorId > 0
+            && $task->authorId === $viewerId;
     }
 }
