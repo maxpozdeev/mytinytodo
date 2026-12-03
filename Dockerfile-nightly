@@ -45,9 +45,6 @@ exec apache2-foreground
 EOF
 RUN chmod +x /usr/local/bin/run-mtt.sh
 
-LABEL org.opencontainers.image.source="https://github.com/maxpozdeev/mytinytodo"
-LABEL org.opencontainers.image.description="myTinyTodo Nightly (Apache based)"
-
 # Run Apache on port 80/tcp
 CMD ["/usr/local/bin/run-mtt.sh"]
 
