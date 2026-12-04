@@ -12,6 +12,11 @@ final class ApiApplication
     public const MTT_API_ENDPOINT_OWNER_EXTENSION = 1;
     public const MTT_API_ENDPOINT_OWNER_CONTROLPANEL = 2;
 
+    public function __construct(
+        private readonly ApplicationContext $app
+    ) {
+    }
+
     public static function isApiRequest(): bool
     {
         if (isset($_GET['_api'])) {
@@ -88,7 +93,7 @@ final class ApiApplication
             return $errorResponse;
         }
 
-        $context = RequestContext::fromGlobals($req, DBConnection::instance());
+        $context = RequestContext::fromGlobals($req, $this->app);
         $context->resetTargetUser(); // target user is set by controllers for /user/{username}/... routes
 
         return $this->dispatch($endpoints, $req, new ApiResponse(), $context);
@@ -96,6 +101,7 @@ final class ApiApplication
 
     private function registerControllers(): void
     {
+        require_once(MTTINC. 'api/RequestContext.php');
         require_once(MTTINC. 'api/ListsController.php');
         require_once(MTTINC. 'api/TasksController.php');
         require_once(MTTINC. 'api/TagsController.php');

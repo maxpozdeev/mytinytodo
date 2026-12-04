@@ -134,10 +134,12 @@ final class WebRouter
 final class WebApplication
 {
     private readonly WebRouter $router;
+    private readonly ?ApplicationContext $app;
 
-    public function __construct(?WebRouter $router = null)
+    public function __construct(?WebRouter $router = null, ?ApplicationContext $app = null)
     {
         $this->router = $router ?? new WebRouter(require MTTINC. 'web/routes.php');
+        $this->app = $app;
     }
 
     public function run(WebRequest|string|null $request = null): void

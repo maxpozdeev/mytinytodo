@@ -7,7 +7,7 @@
 */
 
 /**
- * Request-scoped context: HTTP request, database, viewer and access helpers.
+ * Request-scoped context: HTTP request, application services, viewer and access helpers.
  *
  * Target user still lives in ApiRequest for now; this context only makes the
  * request/viewer dependencies explicit for AccessControl.
@@ -16,7 +16,7 @@ final class RequestContext
 {
     public function __construct(
         private readonly ApiRequest $request,
-        private readonly ?AbstractDatabase $db,
+        private readonly ?ApplicationContext $app, # TODO: Optional yet, for tests.
         private readonly ?int $viewerUserId,
         private readonly ?string $viewerUsername,
         private readonly bool $isLogged,
@@ -34,11 +34,11 @@ final class RequestContext
     /**
      * Build a context from the current globals after session/language init.
      */
-    public static function fromGlobals(ApiRequest $request, ?AbstractDatabase $db = null): self
+    public static function fromGlobals(ApiRequest $request, ?ApplicationContext $app = null): self
     {
         return new self(
             $request,
-            $db,
+            $app,
             userId(false),
             username(),
             is_logged(),
@@ -56,10 +56,18 @@ final class RequestContext
 
     public function db(): AbstractDatabase
     {
-        if ($this->db === null) {
+        if ($this->app === null) {
             throw new LogicException('Database is not available in RequestContext');
         }
-        return $this->db;
+        return $this->app->db();
+    }
+
+    public function env(): Env
+    {
+        if ($this->app === null) {
+            throw new LogicException('Environment is not available in RequestContext');
+        }
+        return $this->app->env();
     }
 
     public function viewerUserId(): ?int

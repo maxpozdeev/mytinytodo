@@ -7,9 +7,6 @@
 */
 
 
-require_once(MTTINC. 'class.requestcontext.php');
-
-
 /**
  * Access checks for the API request.
  */

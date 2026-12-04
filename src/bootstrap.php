@@ -58,6 +58,7 @@ require_once(MTTINC. 'classes.php');
 require_once(MTTINC. 'router.php');
 require_once(MTTINC. 'web/WebApplication.php');
 require_once(MTTINC. 'class.dbconnection.php');
+require_once(MTTINC. 'class.applicationcontext.php');
 require_once(MTTINC. 'class.config.php');
 require_once(MTTINC. 'class.lang.php');
 require_once(MTTINC. 'notifications.php');
@@ -79,6 +80,9 @@ final class NotInstalledException extends RuntimeException
 /**
  * Initialize the application environment: database, app config and timezone.
  * No session or user-specific data is loaded here.
+ *
+ * @param bool $httpHeaders Send no-cache HTTP headers. Pass false for CLI or long-running
+ *                          worker boot, where headers are set per request instead.
  */
 function initEnvironment(bool $httpHeaders = true): void
 {

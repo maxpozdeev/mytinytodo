@@ -14,10 +14,12 @@ initErrorHandling();
 
 initEnvironment();
 
+$appContext = ApplicationContext::fromGlobals();
+
 if (ApiApplication::isApiRequest()) {
-    $response = (new ApiApplication())->run();
+    $response = (new ApiApplication($appContext))->run();
     $response->send();
     return;
 }
 
-(new WebApplication())->run();
+(new WebApplication(null, $appContext))->run();
