@@ -132,13 +132,7 @@ final class RequestContext
      */
     public function configSnapshot(): ConfigDictionary
     {
-        $values = $this->appConfig?->asArray() ?? [];
-        if ($this->userConfig !== null) {
-            $values = array_replace($values, $this->userConfig->asArray(false));
-            // Add user-only defaults without overriding app config values.
-            $values += $this->userConfig->asArray();
-        }
-        return ConfigDictionary::dictionary($values);
+        return ConfigDictionary::combine($this->appConfig, $this->userConfig);
     }
 
     public function lang(): Lang

@@ -17,6 +17,14 @@ final class MTTDateTimeFormatter
     ) {
     }
 
+    /**
+     * Build a formatter from the current request config and language.
+     */
+    public static function fromGlobals(): self
+    {
+        return new self(Config::getEffectiveConfig(), Lang::instance());
+    }
+
     public function timestampToDatetime(int $timestamp, bool $forceTime = false): string
     {
         $format = $this->config->get('dateformat');
@@ -24,6 +32,32 @@ final class MTTDateTimeFormatter
             $format .= ' '. ((int)$this->config->get('clock') === 12 ? 'g:i A' : 'H:i');
         }
         return $this->formatTime($format, $timestamp);
+    }
+
+    /**
+     * Format a date given as separate year/month/day values using language month names.
+     */
+    public function formatDate3(string $format, int $year, int $month, int $day): string
+    {
+        $monthsLong = $this->lang->get('months_long');
+        $monthsShort = $this->lang->get('months_short');
+        $century = (int)(100 * floor($year / 100)); // ...1900, 2000, 2100...
+        if ($century === 2000) {
+            $shortYear = $year < $century + 10 ? '0'. ($year - $century) : $year - $century;
+        }
+        else {
+            $shortYear = $year;
+        }
+        return strtr($format, array(
+            'Y' => (string)$year,
+            'y' => (string)$shortYear,
+            'F' => $monthsLong[$month - 1],
+            'M' => $monthsShort[$month - 1],
+            'n' => (string)$month,
+            'm' => $month < 10 ? '0'. $month : (string)$month,
+            'd' => $day < 10 ? '0'. $day : (string)$day,
+            'j' => (string)$day,
+        ));
     }
 
     public function formatTime(string $format, int $timestamp = 0): string

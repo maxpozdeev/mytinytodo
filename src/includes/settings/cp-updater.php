@@ -11,6 +11,8 @@ use MTTUpdater\Updater;
 
 $e = function($s, $arg=null) { return __($s, true, $arg); };
 
+$formatter = MTTDateTimeFormatter::fromGlobals();
+
 $prefs = UpdaterController::preferences();
 $lastCheck = $prefs['lastCheck'] ?? 0;
 $version =  $prefs['version'] ?? '';
@@ -53,7 +55,7 @@ if ($version != '') {
         $updateStr = "<br>{$e('updater.no_updates')}<br>{$e('updater.last_version', $version)}";
     }
 }
-$lastCheckStr = $err ? $e('updater.download_error') : ($lastCheck ? timestampToDatetime($lastCheck, true) : "");
+$lastCheckStr = $err ? $e('updater.download_error') : ($lastCheck ? $formatter->timestampToDatetime($lastCheck, true) : "");
 
 if (!boolval(ini_get('allow_url_fopen'))) {
     $warning .= "<div class=\"tr\"><div style=\"width:100%;text-align:center;\">⚠️ {$e('updater.urlconfigwarning')}</div></div>";

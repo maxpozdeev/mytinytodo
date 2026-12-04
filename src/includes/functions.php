@@ -310,34 +310,6 @@ function checkBasicAuth(): void
     MTTVars::$userPwToken = $user->pwtoken;
 }
 
-function timestampToDatetime(int $timestamp, bool $forceTime = false) : string
-{
-    $format = Config::get('dateformat');
-    if ($forceTime || Config::get('showtime')) {
-        $format .= ' '. (Config::get('clock') == 12 ? 'g:i A' : 'H:i');
-    }
-    return formatTime($format, $timestamp);
-}
-
-function formatTime(string $format, int $timestamp = 0) : string
-{
-    $lang = Lang::instance();
-    if($timestamp == 0) $timestamp = time();
-    $newformat = strtr($format, array('F'=>'%1', 'M'=>'%2'));
-    $adate = explode(',', date('n,'.$newformat, $timestamp), 2);
-    $s = $adate[1];
-    if($newformat != $format)
-    {
-        $am = (int)$adate[0];
-        $ml = $lang->get('months_long');
-        $ms = $lang->get('months_short');
-        $F = $ml[$am-1];
-        $M = $ms[$am-1];
-        $s = strtr($s, array('%1'=>$F, '%2'=>$M));
-    }
-    return $s;
-}
-
 function _e(string $s)
 {
     echo __($s, true);

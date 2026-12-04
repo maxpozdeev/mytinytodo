@@ -232,12 +232,13 @@ function printAppPasswordsTable()
     if (!$passwords) {
         return;
     }
+    $formatter = MTTDateTimeFormatter::fromGlobals();
     print "<table style='margin-top:1rem;'><tr><th style='min-width:150px;'>".__('th_name', true).
         "</th><th>".__('th_created', true)."</th><th></th></tr>";
 
     foreach ($passwords as $row) {
         $name = htmlspecialchars($row['name']);
-        $created = htmlspecialchars(timestampToDatetime( (int)($row['created'] ?? 0) ));
+        $created = htmlspecialchars($formatter->timestampToDatetime( (int)($row['created'] ?? 0) ));
         $uuid = htmlspecialchars($row['uuid'] ?? '');
         print "<tr><td>$name</td><td>$created</td><td>".
             '<form action="'. mtt_get_settings_page_url(). '" method="post" data-ok-reload="yes">'.

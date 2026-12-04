@@ -13,8 +13,8 @@ class Config
     const appDomain = 'config.json';
     const userDomain = 'config.json';
 
-    protected static ?ConfigDictionary $config;
-    protected static ?ConfigDictionary $userConfig;
+    protected static ?ConfigDictionary $config = null;
+    protected static ?ConfigDictionary $userConfig = null;
 
     public static array $appSchema = array(
         # These two parameters are used when mytinytodo index.php called not from installation directory
@@ -187,6 +187,15 @@ class Config
     public static function resetUserConfig(): void
     {
         static::$userConfig = null;
+    }
+
+    /**
+     * Effective config for the current request.
+     * Explicit user values win, then app config values, then user-only schema defaults.
+     */
+    public static function getEffectiveConfig(): ConfigDictionary
+    {
+        return ConfigDictionary::combine(static::$config, static::$userConfig);
     }
 
     public static function get(string $key)
@@ -444,7 +453,7 @@ class UserConfig
 
 class ConfigDictionary
 {
-    protected array $config;
+    protected array $config = [];
     protected ?array $schema;
 
     function __construct(?array $schema = null)
@@ -457,6 +466,20 @@ class ConfigDictionary
         $dict = new static($schema);
         $dict->setValues($array);
         return $dict;
+    }
+
+    /**
+     * Combine user config with app config: explicit user values win, then
+     * app config values, then user-only schema defaults fill the gaps.
+     */
+    public static function combine(?self $appDict, ?self $userDict): self
+    {
+        $values = $appDict?->asArray() ?? [];
+        if ($userDict !== null) {
+            $values = array_replace($values, $userDict->asArray(false));
+            $values += $userDict->asArray();
+        }
+        return static::dictionary($values);
     }
 
     public function setValues(array $array)

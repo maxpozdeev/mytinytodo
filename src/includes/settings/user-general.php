@@ -12,6 +12,8 @@ function _c(string $key)
     return Config::get($key);
 }
 
+$formatter = MTTDateTimeFormatter::fromGlobals();
+
 if (isset($_POST['save']))
 {
     $langs = getLangs();
@@ -89,13 +91,13 @@ if (isset($_POST['save']))
  <select onchange="if(this.value!=0) this.form.dateformat.value=this.value;">
  <?php $ts = strtotime('2023-09-05 09:15:25');
  echo selectOptions(array(
-    'F j, Y' => formatTime('F j, Y', $ts),
-    'M j, Y' => formatTime('M j, Y', $ts),
-    'j M Y'  => formatTime('j M Y', $ts),
-    'j F Y'  => formatTime('j F Y', $ts),
-    'n/j/Y'  => formatTime('n/j/Y', $ts),
-    'd.m.Y'  => formatTime('d.m.Y', $ts),
-    'j. F Y' => formatTime('j. F Y', $ts),
+    'F j, Y' => $formatter->formatTime('F j, Y', $ts),
+    'M j, Y' => $formatter->formatTime('M j, Y', $ts),
+    'j M Y'  => $formatter->formatTime('j M Y', $ts),
+    'j F Y'  => $formatter->formatTime('j F Y', $ts),
+    'n/j/Y'  => $formatter->formatTime('n/j/Y', $ts),
+    'd.m.Y'  => $formatter->formatTime('d.m.Y', $ts),
+    'j. F Y' => $formatter->formatTime('j. F Y', $ts),
     0 => __('set_custom')), _c('dateformat'), 0); ?>
  </select>
 </div></div>
@@ -120,10 +122,10 @@ if (isset($_POST['save']))
  <input name="dateformatshort" size="8" value="<?php echo htmlspecialchars(_c('dateformatshort'));?>" />
  <select onchange="if(this.value!=0) this.form.dateformatshort.value=this.value;">
  <?php echo selectOptions(array(
-    'M d' => formatTime('M d', $ts),
-    'j M' => formatTime('j M', $ts),
-    'n/j' => formatTime('n/j', $ts),
-    'd.m' => formatTime('d.m', $ts),
+    'M d' => $formatter->formatTime('M d', $ts),
+    'j M' => $formatter->formatTime('j M', $ts),
+    'n/j' => $formatter->formatTime('n/j', $ts),
+    'd.m' => $formatter->formatTime('d.m', $ts),
     0 => __('set_custom')), _c('dateformatshort'), 0); ?>
  </select>
 </div></div>

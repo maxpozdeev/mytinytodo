@@ -55,26 +55,6 @@ function _server(string $param, $defvalue = '')
     return $_SERVER[$param] ?? $defvalue;
 }
 
-function formatDate3(string $format, int $ay, int $am, int $ad, Lang $lang)
-{
-    # F - month long, M - month short
-    # m - month 2-digit, n - month 1-digit
-    # d - day 2-digit, j - day 1-digit
-    $ml = $lang->get('months_long');
-    $ms = $lang->get('months_short');
-    $Y = $ay;
-    $YC = 100 * floor($Y/100); //...1900,2000,2100...
-    if ($YC == 2000) $y = $Y < $YC+10 ? '0'.($Y-$YC) : $Y-$YC;
-    else $y = $Y;
-    $n = $am;
-    $m = $n < 10 ? '0'.$n : $n;
-    $F = $ml[$am-1];
-    $M = $ms[$am-1];
-    $j = $ad;
-    $d = $j < 10 ? '0'.$j : $j;
-    return strtr($format, array('Y'=>$Y, 'y'=>$y, 'F'=>$F, 'M'=>$M, 'n'=>$n, 'm'=>$m, 'd'=>$d, 'j'=>$j));
-}
-
 function daysInMonth(int $m, int $y = 0): int
 {
     if ($y == 0) $y = (int)date('Y');

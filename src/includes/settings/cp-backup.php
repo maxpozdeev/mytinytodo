@@ -9,13 +9,15 @@ use MTTBackup\BackupController;
 
 $e = function($s, $arg=null) { return __($s, true, $arg); };
 
+$formatter = MTTDateTimeFormatter::fromGlobals();
+
 //$filename = MTTPATH. 'db/backup.xml';
 $filename = BackupController::backupFilePath();
 $downloadDisabled = '';
 $lastBackup = '';
 if (file_exists($filename)) {
     $time = filemtime($filename);
-    $lastBackup = htmlspecialchars( sprintf($e('backup.last_backup'), formatTime(Config::get('dateformat'). " H:i:s", $time)) );
+    $lastBackup = htmlspecialchars(sprintf($e('backup.last_backup'), $formatter->formatTime(Config::get('dateformat'). " H:i:s", $time)));
     $bytes = filesize($filename);
     $mb = number_format( $bytes / 1_000_000, 2 );
     $lastBackup .= " ($mb MB)";

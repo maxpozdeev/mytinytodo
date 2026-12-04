@@ -112,44 +112,44 @@ final class TaskPresenter
 
         if ($days < -7 && !$thisYear) {
             $a['class'] = 'past';
-            $a['str'] = formatDate3($this->config->get('dateformat2'), $y, $m, $d, $this->lang);
+            $a['str'] = $this->formatter->formatDate3($this->config->get('dateformat2'), $y, $m, $d);
         }
         elseif ($days < -7) {
             $a['class'] = 'past';
-            $a['str'] = formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+            $a['str'] = $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($days < -1) {
             $a['class'] = 'past';
             $a['str'] = !$exact ? sprintf($this->lang->get('daysago'), abs($days))
-                : formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+                : $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($days == -1) {
             $a['class'] = 'past';
             $a['str'] = !$exact ? $this->lang->get('yesterday')
-                : formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+                : $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($days == 0) {
             $a['class'] = 'today';
             $a['str'] = !$exact ? $this->lang->get('today')
-                : formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+                : $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($days == 1) {
             $a['class'] = 'today';
             $a['str'] = !$exact ? $this->lang->get('tomorrow')
-                : formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+                : $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($days <= 7) {
             $a['class'] = 'soon';
             $a['str'] = !$exact ? sprintf($this->lang->get('indays'), $days)
-                : formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+                : $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         elseif ($thisYear) {
             $a['class'] = 'future';
-            $a['str'] = formatDate3($this->config->get('dateformatshort'), $y, $m, $d, $this->lang);
+            $a['str'] = $this->formatter->formatDate3($this->config->get('dateformatshort'), $y, $m, $d);
         }
         else {
             $a['class'] = 'future';
-            $a['str'] = formatDate3($this->config->get('dateformat2'), $y, $m, $d, $this->lang);
+            $a['str'] = $this->formatter->formatDate3($this->config->get('dateformat2'), $y, $m, $d);
         }
 
         #avoid short year

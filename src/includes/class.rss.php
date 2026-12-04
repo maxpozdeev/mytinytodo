@@ -81,6 +81,7 @@ class MTTRSSFeed
     function print()
     {
         $lang = Lang::instance();
+        $formatter = MTTDateTimeFormatter::fromGlobals();
         $link = get_mttinfo('url'). "?list={$this->list->id}"; #escaped
         $buildDate = htmlspecialchars(gmdate('r'));
 
@@ -122,13 +123,13 @@ class MTTRSSFeed
             }
             if ($task->duedate != '') {
                 $ad = explode('-', $task->duedate);
-                $a[] = $lang->get('due'). ": ".formatDate3(Config::get('dateformat'), (int)$ad[0], (int)$ad[1], (int)$ad[2], $lang);
+                $a[] = $lang->get('due'). ": ". $formatter->formatDate3(Config::get('dateformat'), (int)$ad[0], (int)$ad[1], (int)$ad[2]);
             }
             if ($task->tagNames) {
                 $a[] = $lang->get('tags'). ": ". implode(", ", $task->tagNames);
             }
             if ($task->isCompleted) {
-                $a[] = $lang->get('taskdate_completed'). ": ". timestampToDatetime($task->d_completed);
+                $a[] = $lang->get('taskdate_completed'). ": ". $formatter->timestampToDatetime($task->d_completed);
             }
             $descr = implode("<br/>", htmlarray($a));
             if ($task->note != '')
