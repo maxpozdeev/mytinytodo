@@ -127,7 +127,7 @@ class AuthController extends ApiController {
         if (!mtt_mail($email, __('resetLinkMailSubject', false), $msg)) {
             $t['ok'] = false;
             if (MTT_DEBUG)
-                $t['error'] = "Mail Error - ". MTTVars::$mailerLastError;
+                $t['error'] = "Mail Error - ". $this->context->mailerLastError();
             else
                 $t['error'] = "Mail Error";
             error_log("resetPassword: failed to send email");

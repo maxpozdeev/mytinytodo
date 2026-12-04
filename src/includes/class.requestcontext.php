@@ -20,7 +20,10 @@ final class RequestContext
         private readonly ?int $viewerUserId,
         private readonly ?string $viewerUsername,
         private readonly bool $isLogged,
-        private readonly bool $isMultiuser
+        private readonly bool $needAuth,
+        private readonly ?ConfigDictionary $appConfig = null,
+        private readonly ?ConfigDictionary $userConfig = null,
+        private readonly ?Lang $lang = null
     ) {
     }
 
@@ -39,7 +42,10 @@ final class RequestContext
             userId(false),
             username(),
             is_logged(),
-            need_auth()
+            need_auth(),
+            Config::getConfig(),
+            Config::getUserConfig(),
+            Lang::instance()
         );
     }
 
@@ -71,9 +77,40 @@ final class RequestContext
         return $this->isLogged;
     }
 
-    public function isMultiuser(): bool
+    public function needAuth(): bool
     {
-        return $this->isMultiuser;
+        return $this->needAuth;
+    }
+
+    /**
+     * Effective config value: user config overrides app config.
+     */
+    public function config(string $key)
+    {
+        return $this->userConfig?->get($key) ?? $this->appConfig?->get($key);
+    }
+
+    public function configList(string $key): ?array
+    {
+        $value = $this->config($key);
+        if ($value === null) {
+            return null;
+        }
+        if (!is_array($value)) {
+            error_log("Unexpected type in RequestContext config for key '$key' (array expected)");
+            return null;
+        }
+        return array_is_list($value) ? $value : array_values($value);
+    }
+
+    public function lang(): Lang
+    {
+        return $this->lang ?? Lang::instance();
+    }
+
+    public function mailerLastError(): string
+    {
+        return MTTVars::$mailerLastError;
     }
 
     public function isTargetExplicit(): bool

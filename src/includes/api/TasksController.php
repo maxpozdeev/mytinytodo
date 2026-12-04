@@ -608,7 +608,7 @@ class TasksController extends ApiController {
             'tags' => '',
             'duedate' => '',
         );
-        if (Config::get('smartsyntax') != 0 && (null !== $a = parseSmartSyntax($t['title'])))
+        if ($this->context->config('smartsyntax') != 0 && (null !== $a = parseSmartSyntax($t['title'])))
         {
             $t['title'] = (string) ($a['title'] ?? '');
             $t['prio'] = (int) ($a['prio'] ?? 0);
@@ -639,7 +639,7 @@ class TasksController extends ApiController {
         $this->response->data = [
             'ok' => true,
             'html' => noteMarkup($note, false),
-            'markup' => Config::get('markup') == 'v1' ? 'v1' : 'markdown',
+            'markup' => $this->context->config('markup') == 'v1' ? 'v1' : 'markdown',
         ];
     }
 
@@ -762,7 +762,7 @@ class TasksController extends ApiController {
         $prio = 0;
         $tags = '';
         $duedate = null;
-        if (Config::get('smartsyntax') != 0)
+        if ($this->context->config('smartsyntax') != 0)
         {
             $a = parseSmartSyntax($title);
             if ($a === null) {
@@ -778,7 +778,7 @@ class TasksController extends ApiController {
         if ($title == '') {
             return $failedResult;
         }
-        if (Config::get('autotag')) {
+        if ($this->context->config('autotag')) {
             $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
         }
         if (!$isOwner) {
@@ -823,7 +823,7 @@ class TasksController extends ApiController {
             $prio = 2;
         $duedate = MTTSmartSyntax::parseDuedate(trim( $this->req->jsonBody['duedate'] ?? '' ));
         $tags = $this->req->jsonBody['tags'] ?? '';
-        if (Config::get('autotag'))
+        if ($this->context->config('autotag'))
             $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
         if (!$isOwner) {
             $prio = 0;

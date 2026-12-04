@@ -23,7 +23,7 @@ class ExtSettingsController extends ApiController {
 
         $data = $instance->settingsPage();
 
-        $lang = Lang::instance();
+        $lang = $this->context->lang();
         $nameKey = 'ext.'. $ext. '.name';
         if ($lang->hasKey($nameKey)) {
             $name = htmlspecialchars($lang->get($nameKey));

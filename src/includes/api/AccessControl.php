@@ -161,7 +161,7 @@ final class AccessControl
     {
         $viewerId = $this->context->viewerUserId();
 
-        if (!$this->context->isMultiuser() && $viewerId !== $list->userId)
+        if (!$this->context->needAuth() && $viewerId !== $list->userId)
             return false;
 
         if ($list->published === TaskList::ACCESS_READ_ONLY || $list->published === TaskList::ACCESS_READ_AND_CREATE)

@@ -334,7 +334,7 @@ abstract class ApiController
             $targetUserId = (new UserRepo($this->context->db()))->findUserIdByUsername($username);
         }
 
-        if (!$targetUserId || (!$this->context->isMultiuser() && $targetUserId !== $this->context->viewerUserId())) {
+        if (!$targetUserId || (!$this->context->needAuth() && $targetUserId !== $this->context->viewerUserId())) {
             $this->response->errorJsonContent("User not found", 404);
             return false;
         }
