@@ -10,6 +10,16 @@ require_once(MTTINC. 'smartsyntax.php');
 
 class TasksController extends ApiController {
 
+    private ?TaskPresenter $taskPresenter = null;
+
+    private function taskPresenter(): TaskPresenter
+    {
+        return $this->taskPresenter ??= new TaskPresenter(
+            $this->context->configSnapshot(),
+            $this->context->lang()
+        );
+    }
+
     /**
      * Get tasks.
      * Filters are set with query parameters.
@@ -118,7 +128,7 @@ class TasksController extends ApiController {
         $taskRepo = new TaskRepo($db);
         $tasks = $taskRepo->findTasks($lists, $showCompleted, $tags, $search, $sort, $due, $searchOptions, 0, 0, $paginator);
         foreach ($tasks as $task) {
-            $t['list'][] = $task->toJsonApiArray();
+            $t['list'][] = $this->taskPresenter()->toJsonApiArray($task);
         }
         $t['total'] = count($t['list']);
         if ($paginator) {
@@ -320,7 +330,7 @@ class TasksController extends ApiController {
                 'property' => 'tags',
                 'task' => $task
             ]);
-            $a[] = $task->toJsonApiArray();
+            $a[] = $this->taskPresenter()->toJsonApiArray($task);
         }
 
         return [
@@ -448,7 +458,7 @@ class TasksController extends ApiController {
             'ok' => true,
             'total' => 1,
             'list' => [
-                $task->toJsonApiArray()
+                $this->taskPresenter()->toJsonApiArray($task)
             ],
         ];
         $this->response->data = $t;
@@ -614,7 +624,7 @@ class TasksController extends ApiController {
             $t['prio'] = (int) ($a['prio'] ?? 0);
             $t['tags'] = (string) ($a['tags'] ?? '');
             if (isset($a['duedate']) && $a['duedate'] != '') {
-                $dueA = Task::prepareDuedate($a['duedate']);
+                $dueA = $this->taskPresenter()->prepareDuedate($a['duedate']);
                 $t['duedate'] = $dueA['formatted'];
             }
         }
@@ -802,7 +812,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ],
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ],
         ];
     }
 
@@ -847,7 +857,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ],
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ],
         ];
     }
 
@@ -892,7 +902,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ],
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ],
         ];
     }
 
@@ -925,7 +935,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ]
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ]
         ];
     }
 
@@ -942,7 +952,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ],
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ],
         ];
     }
 
@@ -961,7 +971,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ],
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ],
         ];
     }
 
@@ -984,7 +994,7 @@ class TasksController extends ApiController {
         return [
             'ok' => true,
             'total' => 1,
-            'list' => [ $task->toJsonApiArray() ]
+            'list' => [ $this->taskPresenter()->toJsonApiArray($task) ]
         ];
     }
 

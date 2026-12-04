@@ -496,6 +496,16 @@ class ConfigDictionary
             $this->config[$key] = $value;
     }
 
+    public function isKeyExplicit(string $key): bool
+    {
+        return isset($this->config[$key]);
+    }
+
+    public function isKeyExists(string $key): bool
+    {
+         return isset($this->config[$key]) || (isset($this->schema) && isset($this->schema[$key]));
+    }
+
     public function get(string $key)
     {
         if (isset($this->config[$key]))

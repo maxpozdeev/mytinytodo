@@ -90,12 +90,26 @@ final class RequestContext
         return $this->needAuth;
     }
 
+
     /**
-     * Effective config value: user config overrides app config.
+     * Effective config value: explicit user config overrides app config;
+     * user-only schema defaults fill keys missing from app config.
      */
     public function config(string $key)
     {
-        return $this->userConfig?->get($key) ?? $this->appConfig?->get($key);
+        if ($this->userConfig?->isKeyExplicit($key)) {
+            return $this->userConfig->get($key);
+        }
+
+        if ($this->appConfig?->isKeyExists($key)) {
+            return $this->appConfig->get($key);
+        }
+
+        if ($this->userConfig?->isKeyExists($key)) {
+            return $this->userConfig->get($key);
+        }
+
+        return null;
     }
 
     public function configList(string $key): ?array
@@ -109,6 +123,22 @@ final class RequestContext
             return null;
         }
         return array_is_list($value) ? $value : array_values($value);
+    }
+
+
+    /**
+     * Effective config snapshot: explicit user config overrides app config,
+     * and user-only defaults fill keys missing from app config.
+     */
+    public function configSnapshot(): ConfigDictionary
+    {
+        $values = $this->appConfig?->asArray() ?? [];
+        if ($this->userConfig !== null) {
+            $values = array_replace($values, $this->userConfig->asArray(false));
+            // Add user-only defaults without overriding app config values.
+            $values += $this->userConfig->asArray();
+        }
+        return ConfigDictionary::dictionary($values);
     }
 
     public function lang(): Lang

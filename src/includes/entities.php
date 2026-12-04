@@ -333,10 +333,10 @@ class Task extends AbstractTask
     public ?array $extra = null;
 
     public int $ow = 0;
-    protected array $tagIds = [];
+    public array $tagIds = [];
     public array $tagNames = [];
 
-    protected ?string $listName;
+    public ?string $listName = null;
 
     static function fromArray(array $a) : self
     {
@@ -413,68 +413,6 @@ class Task extends AbstractTask
             $b[$field] = $a[$field];
         }
         return $b;
-    }
-
-    function toJsonApiArray(): array
-    {
-        $lang = Lang::instance();
-
-        $isEdited = ($this->d_edited && $this->d_edited != $this->d_created);
-        $dCreated = timestampToDatetime($this->d_created);
-        $dEdited = $isEdited ? timestampToDatetime($this->d_edited) : '';
-        $dCompleted = $this->d_completed ? timestampToDatetime($this->d_completed) : '';
-
-        if (!Config::get('showtime')) {
-            $dCreatedFull = timestampToDatetime($this->d_created, true);
-            $dEditedFull = $isEdited ? timestampToDatetime($this->d_edited, true) : '';
-            $dCompletedFull = $this->d_completed ? timestampToDatetime($this->d_completed, true) : '';
-        }
-        else {
-            $dCreatedFull = $dCreated;
-            $dEditedFull = $dEdited;
-            $dCompletedFull = $dCompleted;
-        }
-        $dueA = static::prepareDuedate($this->duedate);
-
-        return array(
-            'id' => $this->id ?? '',                //int
-            'listId' => $this->listId ?? 0,         //int
-            'authorUsername' => htmlspecialchars($this->authorUsername),
-            'listName' => htmlspecialchars($this->listName ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'title' => $this->titleHtml(),
-            'titleText' => $this->title,            // raw, not escaped
-            'note' => $this->noteHtml(),
-            'noteText' => $this->note ?? '',        // raw, not escaped
-            'compl' => $this->isCompleted ? 1 : 0,
-            'prio' => $this->priority,              //int
-            'isEdited' => (bool)$isEdited,          //bool
-
-            'date' => htmlspecialchars($dCreated),
-            'dateInt' => $this->d_created,                      //int
-            'dateFull' => htmlspecialchars($dCreatedFull),
-            'dateInlineTitle' => htmlspecialchars(sprintf($lang->get('taskdate_inline_created'), $dCreated)), //TODO: move preparing of *inlineTitle to js
-
-            'dateEdited' => htmlspecialchars($dEdited),
-            'dateEditedInt' => $this->d_edited,                 //int
-            'dateEditedFull' => htmlspecialchars($dEditedFull),
-            'dateEditedInlineTitle' => htmlspecialchars(sprintf($lang->get('taskdate_inline_edited'), $dEdited)), //todo:!
-
-            'dateCompleted' => htmlspecialchars($dCompleted),
-            'dateCompletedFull' => htmlspecialchars($dCompletedFull),
-            'dateCompletedInlineTitle' => $dCompleted !== '' ? htmlspecialchars(sprintf($lang->get('taskdate_inline_completed'), $dCompleted)) : '',
-
-            'duedate' => htmlspecialchars($dueA['formatted']),
-            'dueClass' => htmlspecialchars($dueA['class']),
-            'dueStr' => htmlspecialchars($dueA['str']),
-            'dueInt' => $dueA['int'],                           //int
-            'dueTitle' => $dueA['formattedlong'] !== '' ? htmlspecialchars(sprintf($lang->get('taskdate_inline_duedate'), $dueA['formattedlong'])) : '',
-
-            'tags' => htmlspecialchars(implode(',', $this->tagNames), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            'tags_ids' => htmlspecialchars(implode(',', $this->tagIds), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-
-            //FIXME: dont use ow
-            'ow' => $this->ow,
-        );
     }
 
 
@@ -624,83 +562,6 @@ class Task extends AbstractTask
             $this->tagIds[] = $tag->id;
             $this->tagNames[] = $tag->name;
         }
-    }
-
-    /**
-     * Parse duedate and prepare array of properties for Json Api
-     * @param null|string $duedate
-     * @return array{class:string,str:string,formatted:string,formattedlong:string,timestamp:int,int:int}
-     */
-    static function prepareDuedate(?string $duedate): array
-    {
-        $lang = Lang::instance();
-
-        $a = array( 'class'=>'', 'str'=>'', 'formatted'=>'', 'formattedlong'=>'', 'timestamp'=>0, 'int'=>0 );
-        if (is_null($duedate) || $duedate === '') {
-            return $a;
-        }
-        $ad = explode('-', $duedate);
-        $y = (int)$ad[0];
-        $m = (int)$ad[1];
-        $d = (int)$ad[2];
-        $a['timestamp'] = mktime(0, 0, 0, $m, $d, $y);
-        $a['int'] = $y * 10000 + $m * 100 + $d;
-
-        $oToday = new DateTimeImmutable(date("Y-m-d"));
-        $oDue = new DateTimeImmutable($duedate);
-        $oDiff = $oToday->diff($oDue);
-        if ($oDiff === false) {
-            return $a;
-        }
-        $thisYear = ((int)$oToday->format('Y') == $y);
-        $days = $oDiff->days;
-        if ($oDiff->invert) $days *= -1;
-
-        $exact = Config::get('exactduedate') ? true : false;
-
-        if ($days < -7 && !$thisYear) {
-            $a['class'] = 'past';
-            $a['str'] = formatDate3(Config::get('dateformat2'), $y, $m, $d, $lang);
-        }
-        elseif ($days < -7) {
-            $a['class'] = 'past';
-            $a['str'] = formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($days < -1) {
-             $a['class'] = 'past';
-             $a['str'] = !$exact ? sprintf($lang->get('daysago'), abs($days)) : formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($days == -1)  {
-             $a['class'] = 'past';
-             $a['str'] = !$exact ? $lang->get('yesterday') : formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($days == 0) {
-            $a['class'] = 'today';
-            $a['str'] = !$exact ? $lang->get('today') : formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($days == 1) {
-            $a['class'] = 'today';
-            $a['str'] = !$exact ? $lang->get('tomorrow') : formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($days <= 7) {
-            $a['class'] = 'soon';
-            $a['str'] = !$exact ? sprintf($lang->get('indays'), $days) : formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        elseif ($thisYear) {
-            $a['class'] = 'future';
-            $a['str'] = formatDate3(Config::get('dateformatshort'), $y, $m, $d, $lang);
-        }
-        else {
-            $a['class'] = 'future';
-            $a['str'] = formatDate3(Config::get('dateformat2'), $y, $m, $d, $lang);
-        }
-
-        #avoid short year
-        $fmt = str_replace('y', 'Y', Config::get('dateformat2'));
-        $a['formatted'] = formatTime($fmt, $a['timestamp']);
-        $a['formattedlong'] = formatTime(Config::get('dateformat'), $a['timestamp']);
-
-        return $a;
     }
 
 }

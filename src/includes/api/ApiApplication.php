@@ -102,6 +102,7 @@ final class ApiApplication
     private function registerControllers(): void
     {
         require_once(MTTINC. 'api/RequestContext.php');
+        require_once(MTTINC. 'api/TaskPresenter.php');
         require_once(MTTINC. 'api/ListsController.php');
         require_once(MTTINC. 'api/TasksController.php');
         require_once(MTTINC. 'api/TagsController.php');

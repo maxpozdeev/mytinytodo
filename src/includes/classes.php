@@ -6,6 +6,46 @@
     Licensed under the GNU GPL version 2 or any later. See file COPYRIGHT for details.
 */
 
+/**
+ * Formats dates and times using explicit config and language dependencies.
+ */
+final class MTTDateTimeFormatter
+{
+    public function __construct(
+        private readonly ConfigDictionary $config,
+        private readonly Lang $lang
+    ) {
+    }
+
+    public function timestampToDatetime(int $timestamp, bool $forceTime = false): string
+    {
+        $format = $this->config->get('dateformat');
+        if ($forceTime || $this->config->get('showtime')) {
+            $format .= ' '. ((int)$this->config->get('clock') === 12 ? 'g:i A' : 'H:i');
+        }
+        return $this->formatTime($format, $timestamp);
+    }
+
+    public function formatTime(string $format, int $timestamp = 0): string
+    {
+        if ($timestamp == 0) {
+            $timestamp = time();
+        }
+        $newformat = strtr($format, array('F'=>'%1', 'M'=>'%2'));
+        $adate = explode(',', date('n,'.$newformat, $timestamp), 2);
+        $s = $adate[1];
+        if ($newformat != $format) {
+            $am = (int)$adate[0];
+            $ml = $this->lang->get('months_long');
+            $ms = $this->lang->get('months_short');
+            $F = $ml[$am-1];
+            $M = $ms[$am-1];
+            $s = strtr($s, array('%1'=>$F, '%2'=>$M));
+        }
+        return $s;
+    }
+}
+
 class ApiRequest
 {
     public $path;
