@@ -18,13 +18,15 @@ if (isset($_POST['save']))
     }
     if (!is_writable($cssFilename)) {
         $t['error'] = __('set_customcss_not_writable', true, $cssFilename);
-        jsonExit($t);
+        jsonSend($t);
+        return;
     }
     @file_put_contents($cssFilename, $css);
 
     $t['ok'] = true;
     $t['msg'] = __('set_saved', true);
-    jsonExit($t);
+    jsonSend($t);
+    return;
 }
 
 ?>

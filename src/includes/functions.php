@@ -432,12 +432,7 @@ function is_https(): bool
     return false;
 }
 
-function jsonExit(array $data)
-{
-    (new JsonApiResponse($data))->exit();
-}
-
-function jsonPrint(array $data)
+function jsonSend(array $data)
 {
     (new JsonApiResponse($data))->send();
 }

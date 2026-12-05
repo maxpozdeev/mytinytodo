@@ -15,9 +15,10 @@ if (!$user) {
 if (isset($_POST['save']))
 {
     $userRepo->deleteUserById($user->id);
-    jsonExit([
+    jsonSend([
         'ok' => true
     ]);
+    return;
 }
 
 ?>

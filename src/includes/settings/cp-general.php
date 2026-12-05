@@ -104,7 +104,8 @@ if (isset($_POST['save']))
     $t['ok'] = true;
     $t['saved'] = 1;
     $t['msg'] = __( $allSaved ? 'set_saved' : 'set_some_saved', true);
-    jsonExit($t);
+    jsonSend($t);
+    return;
 }
 
 

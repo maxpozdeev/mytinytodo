@@ -11,15 +11,18 @@ if (isset($_POST['save']))
         $user->setPassword(_post('password')); //empty password allowed
     }
     catch (InvalidArgumentException $e) {
-        jsonExit( ['ok' => false, 'error' => $e->getMessage()] );
+        jsonSend( ['ok' => false, 'error' => $e->getMessage()] );
+        return;
     }
     $userRepo = new UserRepo(DBConnection::instance());
     if (!$userRepo->canSaveUser($user, $err)) {
-        jsonExit( ['ok' => false, 'error' => $err] );
+        jsonSend( ['ok' => false, 'error' => $err] );
+        return;
     }
     $userRepo->saveUser($user);
     $t = [ 'ok' => true, 'saved' => 1, 'redirect' => get_mtturl('controlpanel/users') ];
-    jsonExit($t);
+    jsonSend($t);
+    return;
 }
 
 ?>

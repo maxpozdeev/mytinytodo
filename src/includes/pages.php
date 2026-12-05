@@ -395,7 +395,7 @@ function handleControlPanel(string $page, string $argument)
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         # in Demo mode we do nothing
         if (defined('MTT_DEMO')) {
-            jsonPrint(['ok' => true, 'saved' => 0, 'msg' => __('demo_mode', true)]);
+            jsonSend(['ok' => true, 'saved' => 0, 'msg' => __('demo_mode', true)]);
             return;
         }
         check_token();
@@ -427,7 +427,7 @@ function handleUserSettings(string $page)
         # in Demo mode we do nothing
         # user general settings handle demo mode itself
         if (defined('MTT_DEMO') && $page !== 'general') {
-            jsonPrint(['ok' => true, 'msg' => __('demo_mode', true)]);
+            jsonSend(['ok' => true, 'msg' => __('demo_mode', true)]);
             return;
         }
         check_token();

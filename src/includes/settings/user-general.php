@@ -27,7 +27,8 @@ if (isset($_POST['save']))
     // in Demo mode we can set only language by cookies
     if (defined('MTT_DEMO')) {
         setcookie('lang', $config->get('lang'), 0, url_dir(get_unsafe_mttinfo('url')));
-        jsonExit($t);
+        jsonSend($t);
+        return;
     }
     if (isset($_COOKIE['lang'])) {
         // remove lang cookie
@@ -57,7 +58,8 @@ if (isset($_POST['save']))
     $config->set('newTaskCounterIcon', (int)_post('newTaskCounterIcon'));
 
     UserConfig::saveDomain(Config::userDomain, $config->asArray());
-    jsonExit($t);
+    jsonSend($t);
+    return;
 }
 
 ?>

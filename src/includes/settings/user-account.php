@@ -220,9 +220,10 @@ else if (isset($_POST['revoke_ap'])) {
     UserAccountSettings::revokeAppPassword(_post('revoke_ap'));
 }
 else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    jsonExit([
+    jsonSend([
         'ok' => false
     ]);
+    return;
 }
 
 

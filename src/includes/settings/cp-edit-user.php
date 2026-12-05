@@ -14,9 +14,10 @@ if (!$user) {
 
 if (isset($_POST['deleteUser']))
 {
-    jsonExit([
+    jsonSend([
         'ok' => false
     ]);
+    return;
 }
 else if (isset($_POST['save']))
 {
@@ -25,20 +26,23 @@ else if (isset($_POST['save']))
     $user->setEmail(trim(_post('email')));
     $user->setPassword(trim(_post('password')));
     if (!$userRepo->canSaveUser($user, $err)) {
-        jsonExit([
+        jsonSend([
             'ok' => false,
             'error' => $err,
         ]);
+        return;
     }
     $userRepo->updateUserProperties($user);
-    jsonExit([
+    jsonSend([
         'ok' => true
     ]);
+    return;
 }
 else if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    jsonExit([
+    jsonSend([
         'ok' => false
     ]);
+    return;
 }
 
 

@@ -18,7 +18,8 @@ if (isset($_POST['save']) && isset($_POST['ext'])) {
     if ($userError) {
         $a['msg'] = $userError;
     }
-    jsonExit($a);
+    jsonSend($a);
+    return;
 }
 else if ('' !== $ext = _get('ext')) {
     $instance = MTTExtensionLoader::extensionInstance($ext);

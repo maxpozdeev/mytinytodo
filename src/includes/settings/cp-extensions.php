@@ -38,7 +38,8 @@ if (isset($_POST['activate']))
         AppConfig::saveDictionary(Config::appDomain, $config);
     }
     $t['saved'] = 1;
-    jsonExit($t);
+    jsonSend($t);
+    return;
 }
 
 function listExtensions()

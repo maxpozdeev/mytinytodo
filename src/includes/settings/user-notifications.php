@@ -24,7 +24,8 @@ if (isset($_POST['save']))
     $config->set('emailNotifyNewTaskByMe', (int)_post('emailNotifyNewTaskByMe'));
     $config->set('emailNotifyNewTaskByOthers', (int)_post('emailNotifyNewTaskByOthers'));
     UserConfig::saveDomain(Config::userDomain, $config->asArray());
-    jsonExit(['ok' => true, 'saved' => 1]);
+    jsonSend(['ok' => true, 'saved' => 1]);
+    return;
 }
 
 $config = _notifications_config();
