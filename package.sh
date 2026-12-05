@@ -66,6 +66,7 @@ rm -f includes/lang/_percent.php
 rm -f mtt-cmd.php
 rm -f mtt-emergency.php
 rm -f content/theme/images/svg2base64.php
+rm -f worker.php
 touch content/theme/custom.css
 
 cd ..
