@@ -219,16 +219,6 @@ class ApiResponse
             error_log('postDidFinishRequestNotification: '. $e->getMessage());
         }
     }
-
-
-    /**
-     * @deprecated Use send() and return the response to the front controller.
-     */
-    function exit()
-    {
-        $this->send();
-        exit;
-    }
 }
 
 class JsonApiResponse extends ApiResponse
@@ -250,11 +240,6 @@ class ErrorApiResponse extends JsonApiResponse
             'error' => $errorMessage
         ];
         $this->code = $code;
-    }
-
-    static function exitWithMessage(string $errorMessage, int $code = 500)
-    {
-        (new static($errorMessage, $code))->exit();
     }
 
     static function sendWithMessage(string $errorMessage, int $code = 500): void
@@ -343,12 +328,8 @@ class AccessDeniedApiResponse extends JsonApiResponse
         ];
         $this->code = 403;
     }
-
-    static function exitWithMessage(?string $errorMessage = null)
-    {
-        (new static($errorMessage))->exit();
-    }
 }
+
 
 /**
  * Streams a file as the response body without loading it into memory.

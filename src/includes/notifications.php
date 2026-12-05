@@ -92,7 +92,7 @@ class MTTNotificationCenter
     }
 
     /**
-     * Run this near exit()
+     * Run this near the end of request
      * @return void
      */
     public static function postDidFinishRequestNotification()
