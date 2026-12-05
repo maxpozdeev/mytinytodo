@@ -1675,7 +1675,7 @@ function applyListAccessUI(mode)
     $('.mtt-tabs-new-button').toggle(ownerOnly);
     $('#seltasksbtn').toggle(flag.canSelectTasks);
     $('#sortByHand').toggle(ownerOnly);
-    $('#taskedit_prio_row').toggle(ownerOnly);
+    $('#taskedit_prio_row,#taskedit_duedate_row,#taskedit_tags_row').toggle(ownerOnly);
 
     if (!flag.canSelectTasks && $('#mtt').is('.select-tasks')) {
         switchSelectTasksMode(false);
@@ -2420,7 +2420,7 @@ function showEditForm(isAdd)
         return false;
     switchSelectTasksMode(false);
     let form = document.getElementById('taskedit_form');
-    $('#taskedit_prio_row').toggle(flag.canManageList);
+    $('#taskedit_prio_row,#taskedit_duedate_row,#taskedit_tags_row').toggle(flag.canManageList);
     if (isAdd)
     {
         clearEditForm();
@@ -2536,6 +2536,11 @@ function toggleEditAllTags(show)
 {
     flag.showAllTagsInEditor = !!show;
     $('#alltags').hide();
+    if (show && !flag.canManageList) {
+        // Tags are available to the list owner only
+        flag.showAllTagsInEditor = false;
+        return;
+    }
     if (show)
     {
         const taskId = document.getElementById('taskedit_form').id.value;
@@ -3221,7 +3226,7 @@ function taskContextMenu(el, id)
             var taskId = this.tag;
             $('#taskrow_'+taskId).addClass('menu-active');
             $('#cmenu_copy_link a').attr('href', mtt.urlForTask(taskId));
-            $('#cmenu_prio, #cmenu_move').toggle(flag.canManageList);
+            $('#cmenu_prio, #cmenu_move, #cmenu_delete').toggle(flag.canManageList);
             $('#cmenupriocontainer li').removeClass('mtt-item-checked');
             $('#cmenu_prio\\:'+ taskList[taskId].prio).addClass('mtt-item-checked');
         },

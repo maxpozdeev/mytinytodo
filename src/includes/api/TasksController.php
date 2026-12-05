@@ -480,7 +480,9 @@ class TasksController extends ApiController {
             return;
         }
         $list = $this->access->checkAndGetListForRead($task->listId);
-        $this->access->checkTaskForEdit($task, $list);
+        if (!$this->access->canWriteToList($list)) {
+            throw new AccessDeniedException();
+        }
         $this->response->data = $this->deleteTask($task);
     }
 
@@ -521,7 +523,10 @@ class TasksController extends ApiController {
                 if (!$isOwner) throw new AccessDeniedException();
                 $this->response->data = $this->priorityTask($task);
                 break;
-            case 'delete':   $this->response->data = $this->deleteTask($task);   break; //compatibility
+            case 'delete':
+                if (!$isOwner) throw new AccessDeniedException();
+                $this->response->data = $this->deleteTask($task);
+                break; //compatibility
             default:         $this->response->errorJsonContent("Unexpected action", 400); return;
         }
     }
@@ -606,8 +611,10 @@ class TasksController extends ApiController {
     function postParseTitle(): void
     {
         $listId = (int)($this->req->jsonBody['list'] ?? 0);
+        $isOwner = true;
         if ($listId > 0) {
-            $this->access->checkAndGetListForCreate($listId);
+            $list = $this->access->checkAndGetListForCreate($listId);
+            $isOwner = $this->access->canWriteToList($list);
         }
         else {
             $this->access->checkWriteAccess();
@@ -618,7 +625,7 @@ class TasksController extends ApiController {
             'tags' => '',
             'duedate' => '',
         );
-        if ($this->context->config('smartsyntax') != 0 && (null !== $a = parseSmartSyntax($t['title'])))
+        if ($isOwner && $this->context->config('smartsyntax') != 0 && (null !== $a = parseSmartSyntax($t['title'])))
         {
             $t['title'] = (string) ($a['title'] ?? '');
             $t['prio'] = (int) ($a['prio'] ?? 0);
@@ -714,18 +721,12 @@ class TasksController extends ApiController {
     /* Private Functions */
 
     /**
-     * Normalize a comma-separated list of tag names and validate it.
-     * Owners may use any tag (new tags are created by TaskRepo::saveTask()).
-     * Other users may use only existing public tags of the list owner,
-     * plus tags that are already assigned to the task.
+     * Normalize a comma-separated list of tag names.
+     * Only the list owner is allowed to set tags; new tags are created by TaskRepo::saveTask().
      * @param string $tags
-     * @param TaskList $list
-     * @param bool $isOwner
-     * @param string[] $existingTagNames
-     * @return string[]|null null when a tag is not allowed (response is set)
-     * @throws Exception
+     * @return string[]
      */
-    private function prepareTaskTagNames(string $tags, TaskList $list, bool $isOwner, array $existingTagNames = []): ?array
+    private function prepareTaskTagNames(string $tags): array
     {
         $names = [];
         foreach (explode(',', $tags) as $tagName) {
@@ -734,30 +735,7 @@ class TasksController extends ApiController {
                 $names[$tagName] = $tagName;
             }
         }
-        $names = array_values($names);
-
-        if (!$isOwner && $names) {
-            $tagRepo = new TagRepo(DBConnection::instance());
-            $allowed = $tagRepo->findTagsByNames($names, (int)$list->userId, true);
-            $allowedNames = [];
-            foreach ($allowed as $tag) {
-                $allowedNames[mb_strtolower($tag->name)] = true;
-            }
-            foreach ($existingTagNames as $tagName) {
-                $tagName = trim((string)$tagName);
-                if ($tagName !== '') {
-                    $allowedNames[mb_strtolower($tagName)] = true;
-                }
-            }
-            foreach ($names as $tagName) {
-                if (!isset($allowedNames[mb_strtolower($tagName)])) {
-                    $this->response->errorJsonContent(__("tagNotAllowed"), 400);
-                    return null;
-                }
-            }
-        }
-
-        return $names;
+        return array_values($names);
     }
 
 
@@ -772,38 +750,35 @@ class TasksController extends ApiController {
         $prio = 0;
         $tags = '';
         $duedate = null;
-        if ($this->context->config('smartsyntax') != 0)
-        {
-            $a = parseSmartSyntax($title);
-            if ($a === null) {
-                return $failedResult;
+        if ($isOwner) {
+            if ($this->context->config('smartsyntax') != 0)
+            {
+                $a = parseSmartSyntax($title);
+                if ($a === null) {
+                    return $failedResult;
+                }
+                $title = (string)$a['title'];
+                $prio = (int)$a['prio'];
+                $tags = (string)$a['tags'];
+                if (isset($a['duedate']) && preg_match("|^\d+-\d+-\d+$|", $a['duedate'])) {
+                    $duedate = $a['duedate'];
+                }
             }
-            $title = (string)$a['title'];
-            $prio = (int)$a['prio'];
-            $tags = (string)$a['tags'];
-            if (isset($a['duedate']) && preg_match("|^\d+-\d+-\d+$|", $a['duedate'])) {
-                $duedate = $a['duedate'];
+            if ($this->context->config('autotag')) {
+                $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
             }
         }
         if ($title == '') {
             return $failedResult;
         }
-        if ($this->context->config('autotag')) {
-            $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
-        }
-        if (!$isOwner) {
-            $prio = 0;
-        }
-        $tagNames = $this->prepareTaskTagNames($tags, $list, $isOwner);
-        if ($tagNames === null) {
-            return null;
-        }
 
         $task = Task::create($title, $list->id, $authorId);
         $task->authorUsername = $authorUsername;
-        $task->setPriority($prio);
-        $task->setDuedate($duedate);
-        $task->tagNames = $tagNames;
+        if ($isOwner) {
+            $task->setPriority($prio);
+            $task->setDuedate($duedate);
+            $task->tagNames = $this->prepareTaskTagNames($tags);
+        }
 
         $repo = new TaskRepo(DBConnection::instance());
         $repo->saveTask($task, $list);
@@ -826,29 +801,26 @@ class TasksController extends ApiController {
                 'error' => "Invalid argument"
             ];
         $note = $this->req->jsonBody['note'] ?? '';
-        $prio = (int)($this->req->jsonBody['prio'] ?? 0);
-        if ($prio < -1)
-            $prio = -1;
-        elseif ($prio > 2)
-            $prio = 2;
-        $duedate = MTTSmartSyntax::parseDuedate(trim( $this->req->jsonBody['duedate'] ?? '' ));
-        $tags = $this->req->jsonBody['tags'] ?? '';
-        if ($this->context->config('autotag'))
-            $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
-        if (!$isOwner) {
-            $prio = 0;
-        }
-        $tagNames = $this->prepareTaskTagNames(is_string($tags) ? $tags : '', $list, $isOwner);
-        if ($tagNames === null) {
-            return null;
-        }
 
         $task = Task::create($title, $list->id, $authorId);
         $task->authorUsername = $authorUsername;
         $task->setNote($note);
-        $task->setPriority($prio);
-        $task->setDuedate($duedate);
-        $task->tagNames = $tagNames;
+
+        if ($isOwner) {
+            $prio = (int)($this->req->jsonBody['prio'] ?? 0);
+            if ($prio < -1)
+                $prio = -1;
+            elseif ($prio > 2)
+                $prio = 2;
+            $duedate = MTTSmartSyntax::parseDuedate(trim( $this->req->jsonBody['duedate'] ?? '' ));
+            $tags = $this->req->jsonBody['tags'] ?? '';
+            if ($this->context->config('autotag'))
+                $tags .= ',' . ($this->req->jsonBody['tag'] ?? '');
+
+            $task->setPriority($prio);
+            $task->setDuedate($duedate);
+            $task->tagNames = $this->prepareTaskTagNames(is_string($tags) ? $tags : '');
+        }
 
         $repo = new TaskRepo(DBConnection::instance());
         $repo->saveTask($task, $list);
@@ -871,26 +843,23 @@ class TasksController extends ApiController {
                 'error' => "Invalid argument"
             ];
         $note = $this->req->jsonBody['note'] ?? '';
-        $prio = (int)($this->req->jsonBody['prio'] ?? 0);
-        if ($prio < -1)
-            $prio = -1;
-        elseif ($prio > 2)
-            $prio = 2;
-        $duedate = MTTSmartSyntax::parseDuedate(trim( $this->req->jsonBody['duedate'] ?? '' ));
-        $tags = trim( $this->req->jsonBody['tags'] ?? '' );
-
-        $tagNames = $this->prepareTaskTagNames($tags, $list, $isOwner, $task->tagNames ?? []);
-        if ($tagNames === null) {
-            return null;
-        }
 
         $task->setTitle($title);
         $task->setNote($note);
+
         if ($isOwner) {
+            $prio = (int)($this->req->jsonBody['prio'] ?? 0);
+            if ($prio < -1)
+                $prio = -1;
+            elseif ($prio > 2)
+                $prio = 2;
+            $duedate = MTTSmartSyntax::parseDuedate(trim( $this->req->jsonBody['duedate'] ?? '' ));
+            $tags = trim( $this->req->jsonBody['tags'] ?? '' );
+
             $task->setPriority($prio);
+            $task->setDuedate($duedate);
+            $task->tagNames = $this->prepareTaskTagNames($tags);
         }
-        $task->setDuedate($duedate);
-        $task->tagNames = $tagNames;
 
         $repo = new TaskRepo(DBConnection::instance());
         $repo->saveTask($task, $list);

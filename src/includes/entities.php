@@ -48,6 +48,9 @@ abstract class AbstractTaskList extends AbstractEntity implements JsonApiSeriali
 }
 
 
+/**
+ * Access mode of published list.
+ */
 enum TaskListAccess: int
 {
     case Private = 0;

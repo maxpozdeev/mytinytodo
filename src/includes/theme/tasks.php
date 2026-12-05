@@ -112,7 +112,7 @@ $().ready(function(){
     <option value="-1">&minus;1</option>
   </select>
 </div>
-<div class="form-row form-row-short">
+<div class="form-row form-row-short" id="taskedit_duedate_row">
   <span class="h"><?php _e('due');?> </span>
   <input name="duedate" id="duedate" value="" class="in100 form-input" title="Y-M-D, M/D/Y, D.M.Y, M/D, D.M" autocomplete="off" type="text">
 </div>
@@ -129,7 +129,7 @@ $().ready(function(){
   <textarea id="taskedit_note_editor" name="note" class="inmax form-input" spellcheck="false"></textarea>
   <div id="taskedit_note_preview" class="task-note markdown-note" style="display:none;"></div>
 </div>
-<div class="form-row">
+<div class="form-row" id="taskedit_tags_row">
   <div class="h"><?php _e('tags');?></div>
   <table cellspacing="0" cellpadding="0" width="100%"><tr>
     <td><input type="text" name="tags" id="edittags" value="" class="inmax form-input" maxlength="750" autocomplete="off"></td>

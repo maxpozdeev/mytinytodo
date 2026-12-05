@@ -849,7 +849,7 @@ class ApiHttpTest extends TestCase
         $this->assertStatus(200, $r);
         $ownerTaskId = (int)$r['json']['list'][0]['id'];
 
-        // Alice creates a task in Bob's list; her authorship is stored
+        // Alice creates a task in Bob's list; her authorship is stored, but only title and note are accepted
         $this->login('alice', self::ALICE_PASSWORD);
         $r = $this->api('POST', '/tasks', [
             'action' => 'newFull',
@@ -859,12 +859,30 @@ class ApiHttpTest extends TestCase
             'prio' => 2,
             'tags' => 'bob-tag',
             'duedate' => '2030-01-01',
+            'tag' => 'bob-tag',
         ]);
         $this->assertStatus(200, $r);
         $taskId = (int)$r['json']['list'][0]['id'];
         $this->assertSame('alice', $r['json']['list'][0]['authorUsername']);
         $this->assertArrayNotHasKey('authorId', $r['json']['list'][0]);
-        $this->assertSame(0, $r['json']['list'][0]['prio']); // non-owners cannot set priority
+        $this->assertSame('Task by Alice', $r['json']['list'][0]['titleText']);
+        $this->assertSame('note', $r['json']['list'][0]['noteText']);
+        $this->assertSame(0, $r['json']['list'][0]['prio']);
+        $this->assertSame('', $r['json']['list'][0]['tags']);
+        $this->assertSame('', $r['json']['list'][0]['tags_ids']);
+        $this->assertSame('', $r['json']['list'][0]['duedate']);
+
+        // SmartSyntax and autotag do not work in another user's list
+        $r = $this->api('POST', '/tasks', [
+            'action' => 'newSimple',
+            'list' => $listId,
+            'title' => 'Task #bob-tag +2 @!tomorrow',
+            'tag' => 'bob-tag',
+        ]);
+        $this->assertStatus(200, $r);
+        $this->assertSame('Task #bob-tag +2 @!tomorrow', $r['json']['list'][0]['titleText']);
+        $this->assertSame(0, $r['json']['list'][0]['prio']);
+        $this->assertSame('', $r['json']['list'][0]['tags']);
 
         // The author username is loaded from the database on subsequent reads
         $r = $this->api('GET', '/tasks/'. $taskId);
@@ -885,49 +903,59 @@ class ApiHttpTest extends TestCase
         $this->assertSame('alice', $listedTask['authorUsername']);
         $this->assertArrayNotHasKey('authorId', $listedTask);
 
-        // A new or foreign tag is rejected
-        $this->assertStatus(400, $this->api('POST', '/tasks', [
-            'action' => 'newFull',
+        // SmartSyntax is not applied by parseTitle in another user's list
+        $r = $this->api('POST', '/tasks/parseTitle', [
             'list' => $listId,
-            'title' => 'Task with a new tag',
-            'tags' => 'new-tag',
-        ]));
-        $this->assertStatus(400, $this->api('POST', '/tasks', [
-            'action' => 'newFull',
-            'list' => $listId,
-            'title' => 'Task with a foreign tag',
-            'tags' => 'alice-tag',
-        ]));
+            'title' => 'Task +2 #tag @!tomorrow',
+        ]);
+        $this->assertStatus(200, $r);
+        $this->assertSame('Task +2 #tag @!tomorrow', $r['json']['title']);
+        $this->assertSame(0, $r['json']['prio']);
+        $this->assertSame('', $r['json']['tags']);
+        $this->assertSame('', $r['json']['duedate']);
 
-        // Alice can edit her own task
+        // The list owner can set all task properties
+        $this->login('bob', self::BOB_PASSWORD);
+        $r = $this->api('PUT', '/tasks/'. $taskId, [
+            'action' => 'edit',
+            'title' => 'Task by Alice',
+            'note' => 'note',
+            'prio' => 2,
+            'tags' => 'bob-tag',
+            'duedate' => '2030-01-01',
+        ]);
+        $this->assertStatus(200, $r);
+        $this->assertSame(2, $r['json']['list'][0]['prio']);
+        $this->assertSame('bob-tag', $r['json']['list'][0]['tags']);
+        $this->assertSame(20300101, $r['json']['list'][0]['dueInt']);
+
+        // Alice can edit only the title and the note of her own task
+        $this->login('alice', self::ALICE_PASSWORD);
         $r = $this->api('PUT', '/tasks/'. $taskId, [
             'action' => 'edit',
             'title' => 'Edited by Alice',
             'note' => 'edited note',
-            'prio' => 2,
-            'tags' => 'bob-tag',
+            'prio' => -1,
+            'tags' => 'alice-tag',
             'duedate' => '2031-02-03',
         ]);
         $this->assertStatus(200, $r);
         $this->assertSame('Edited by Alice', $r['json']['list'][0]['titleText']);
-        $this->assertSame(0, $r['json']['list'][0]['prio']);
+        $this->assertSame('edited note', $r['json']['list'][0]['noteText']);
+        $this->assertSame(2, $r['json']['list'][0]['prio']);
+        $this->assertSame('bob-tag', $r['json']['list'][0]['tags']);
+        $this->assertSame(20300101, $r['json']['list'][0]['dueInt']);
 
-        // Removing all tags is reflected in the response
+        // Sending empty tags does not remove the existing tags
         $r = $this->api('PUT', '/tasks/'. $taskId, [
             'action' => 'edit',
             'title' => 'Edited by Alice',
+            'note' => 'edited note',
             'tags' => '',
         ]);
         $this->assertStatus(200, $r);
-        $this->assertSame('', $r['json']['list'][0]['tags']);
-        $this->assertSame('', $r['json']['list'][0]['tags_ids']);
-
-        // Alice cannot use a new tag while editing
-        $this->assertStatus(400, $this->api('PUT', '/tasks/'. $taskId, [
-            'action' => 'edit',
-            'title' => 'Edited by Alice',
-            'tags' => 'new-tag',
-        ]));
+        $this->assertSame('bob-tag', $r['json']['list'][0]['tags']);
+        $this->assertNotSame('', $r['json']['list'][0]['tags_ids']);
 
         // Alice can change the completion state of her own task
         $r = $this->api('PUT', '/tasks/'. $taskId, [
@@ -937,10 +965,10 @@ class ApiHttpTest extends TestCase
         $this->assertStatus(200, $r);
         $this->assertSame(1, $r['json']['list'][0]['compl']);
 
-        // A real list gives suggestions from that list only; all its tags were removed above
+        // A real list gives suggestions from that list only
         $r = $this->api('GET', '/user/bob/suggestTags/'. $listId. '?q=bob');
         $this->assertStatus(200, $r);
-        $this->assertSame([], $r['json']);
+        $this->assertSame(['bob-tag'], $r['json']);
 
         // All lists gives suggestions from all published lists of the owner
         $r = $this->api('GET', '/user/bob/suggestTags/-1?q=bob');
@@ -975,7 +1003,14 @@ class ApiHttpTest extends TestCase
             'ids' => [$taskId],
         ]));
 
-        // The list owner can read and edit the task
+        // Alice cannot delete her own task in another user's list
+        $this->assertDenied($this->api('DELETE', '/tasks/'. $taskId));
+        $this->assertDenied($this->api('PUT', '/tasks/'. $taskId, [
+            'action' => 'delete',
+        ]));
+        $this->assertStatus(200, $this->api('GET', '/tasks/'. $taskId));
+
+        // The list owner can read, edit and delete the task
         $this->login('bob', self::BOB_PASSWORD);
         $this->assertStatus(200, $this->api('GET', '/tasks/'. $taskId));
         $r = $this->api('PUT', '/tasks/'. $taskId, [
@@ -984,9 +1019,6 @@ class ApiHttpTest extends TestCase
         ]);
         $this->assertStatus(200, $r);
         $this->assertSame(1, $r['json']['list'][0]['prio']);
-
-        // Alice can still delete her own task
-        $this->login('alice', self::ALICE_PASSWORD);
         $this->assertStatus(200, $this->api('DELETE', '/tasks/'. $taskId));
         $this->assertStatus(404, $this->api('GET', '/tasks/'. $taskId));
     }
