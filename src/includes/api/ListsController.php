@@ -198,8 +198,8 @@ class ListsController extends ApiController {
 
     private function publishList(TaskList $list): ?array
     {
-        $published = (int)($this->req->jsonBody['publish'] ?? 0);
-        if (!in_array($published, [$list::ACCESS_PRIVATE, $list::ACCESS_READ_ONLY, $list::ACCESS_READ_AND_CREATE], true)) {
+        $published = TaskListAccess::tryFrom((int)($this->req->jsonBody['publish'] ?? 0));
+        if ($published === null) {
             $this->response->errorJsonContent("Invalid value of `publish`", 400);
             return null;
         }
@@ -210,7 +210,7 @@ class ListsController extends ApiController {
             'ok' => true,
             'total' => 1,
             'list' => [
-                [ 'id' => $list->id, 'published' => $list->published ]
+                [ 'id' => $list->id, 'published' => $list->published->value ]
             ]
         ];
     }

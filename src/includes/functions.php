@@ -548,7 +548,7 @@ function canReadList(TaskList $list, string $inFeedKey = '') : bool
     if (!need_auth() && userId(false) !== $list->userId)
         return false;
 
-    if ($list->published === $list::ACCESS_READ_ONLY || $list->published == $list::ACCESS_READ_AND_CREATE)
+    if ($list->published === TaskListAccess::ReadOnly || $list->published === TaskListAccess::ReadAndCreate)
         return true;
 
     if (is_logged() && userId() === $list->userId)
@@ -572,20 +572,20 @@ function canWriteToList(AbstractTaskList $list) : bool
 /**
  * Whether the current user can create tasks in the list.
  * Owners can always create tasks. Other authenticated users can create tasks
- * only in lists with ACCESS_CREATE.
+ * only in lists with TaskListAccess::ReadAndCreate.
  */
 function canCreateInList(TaskList $list) : bool
 {
     if (!is_logged())
         return false;
-    return userId() === $list->userId || $list->published === TaskList::ACCESS_READ_AND_CREATE;
+    return userId() === $list->userId || $list->published === TaskListAccess::ReadAndCreate;
 }
 
 
 /**
  * Whether the current user can edit or delete the task.
  * Owners of the list can manage all tasks. Other users can manage only
- * their own tasks in lists with ACCESS_CREATE.
+ * their own tasks in lists with TaskListAccess::ReadAndCreate.
  */
 function canEditTask(Task $task, TaskList $list) : bool
 {
@@ -593,7 +593,7 @@ function canEditTask(Task $task, TaskList $list) : bool
         return false;
     if (userId() === $list->userId)
         return true;
-    return $list->published === TaskList::ACCESS_READ_AND_CREATE
+    return $list->published === TaskListAccess::ReadAndCreate
         && $task->authorId > 0
         && $task->authorId === userId();
 }

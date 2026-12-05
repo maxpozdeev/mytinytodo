@@ -551,7 +551,7 @@ class ApiHttpTest extends TestCase
 
         $r = $this->api('PUT', '/lists/'. $listId, [
             'action' => 'publish',
-            'publish' => TaskList::ACCESS_READ_AND_CREATE,
+            'publish' => TaskListAccess::ReadAndCreate->value,
         ]);
         $this->assertStatus(200, $r);
 
@@ -832,7 +832,7 @@ class ApiHttpTest extends TestCase
         $listId = (int)$r['json']['list'][0]['id'];
         $this->assertStatus(200, $this->api('PUT', '/lists/'. $listId, [
             'action' => 'publish',
-            'publish' => TaskList::ACCESS_READ_AND_CREATE,
+            'publish' => TaskListAccess::ReadAndCreate->value,
         ]));
         $r = $this->api('PUT', '/lists/'. $listId, [
             'action' => 'publish',

@@ -161,7 +161,7 @@ final class AccessControl
         if (!$this->context->needAuth() && $viewerId !== $list->userId)
             return false;
 
-        if ($list->published === TaskList::ACCESS_READ_ONLY || $list->published === TaskList::ACCESS_READ_AND_CREATE)
+        if ($list->published === TaskListAccess::ReadOnly || $list->published === TaskListAccess::ReadAndCreate)
             return true;
 
         if ($this->context->isLogged() && $viewerId === $list->userId)
@@ -187,7 +187,7 @@ final class AccessControl
         if (!$this->context->isLogged())
             return false;
         return $this->context->viewerUserId() === $list->userId
-            || $list->published === TaskList::ACCESS_READ_AND_CREATE;
+            || $list->published === TaskListAccess::ReadAndCreate;
     }
 
     private function canEditTask(Task $task, TaskList $list): bool
@@ -197,7 +197,7 @@ final class AccessControl
         $viewerId = $this->context->viewerUserId();
         if ($viewerId === $list->userId)
             return true;
-        return $list->published === TaskList::ACCESS_READ_AND_CREATE
+        return $list->published === TaskListAccess::ReadAndCreate
             && $task->authorId > 0
             && $task->authorId === $viewerId;
     }

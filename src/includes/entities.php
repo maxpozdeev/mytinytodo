@@ -47,12 +47,18 @@ abstract class AbstractTaskList extends AbstractEntity implements JsonApiSeriali
     const defaultShowCompl = 0;
 }
 
+/**
+ * Access type of a published list.
+ */
+enum TaskListAccess: int
+{
+    case Private = 0;
+    case ReadOnly = 1;
+    case ReadAndCreate = 2;
+}
+
 class TaskList extends AbstractTaskList
 {
-    const ACCESS_PRIVATE = 0;
-    const ACCESS_READ_ONLY = 1;
-    const ACCESS_READ_AND_CREATE = 2;
-
     protected static array $dbfields = ['id','user_id','uuid','ow','name','d_created','d_edited','sorting','published','taskview','extra'];
     protected array $changed = [];
 
@@ -64,7 +70,7 @@ class TaskList extends AbstractTaskList
     public ?int $d_created;
     public ?int $d_edited;
     public int $sorting = parent::defaultSort;
-    public int $published = 0;              # access type: 0/1/2
+    public TaskListAccess $published = TaskListAccess::Private;   # access type
     public bool $isShowCompleted = false;   # taskview & 1
     public bool $isShowNotes = false;       # taskview & 2
     public bool $isHidden = false;          # taskview & 4
@@ -91,11 +97,8 @@ class TaskList extends AbstractTaskList
         $this->changed['d_edited'] = true;
     }
 
-    function setPublished(int $published)
+    function setPublished(TaskListAccess $published)
     {
-        if ($published !== self::ACCESS_PRIVATE && $published !== self::ACCESS_READ_ONLY && $published !== self::ACCESS_READ_AND_CREATE) {
-            throw new InvalidArgumentException("Invalid `published` property value");
-        }
         $this->published = $published;
         $this->d_edited = time();
         $this->changed['published'] = true;
@@ -141,7 +144,7 @@ class TaskList extends AbstractTaskList
             'd_created' => $this->d_created,
             'd_edited' => $this->d_edited,
             'sorting' => $this->sorting,
-            'published' => $this->published,
+            'published' => $this->published->value,
             'taskview' => ($this->isShowCompleted ? 1:0) + ($this->isShowNotes ? 2:0) + ($this->isHidden ? 4:0),
             'extra' => null,
         ];
@@ -172,10 +175,7 @@ class TaskList extends AbstractTaskList
         $entity->d_created = (int)$a['d_created'];
         $entity->d_edited = (int)$a['d_edited'];
         $entity->sorting = (int)$a['sorting'];
-        $entity->published = (int)$a['published'];
-        if (!in_array($entity->published, [self::ACCESS_PRIVATE, self::ACCESS_READ_ONLY,self::ACCESS_READ_AND_CREATE])) {
-            $entity->published = self::ACCESS_PRIVATE;
-        }
+        $entity->published = TaskListAccess::tryFrom((int)$a['published']) ?? TaskListAccess::Private;
 
         $flags = (int)$a['taskview'];
         $entity->isShowCompleted = boolval($flags & 1);
@@ -207,7 +207,7 @@ class TaskList extends AbstractTaskList
                 'id' => $this->id ?? '',
                 'name' => htmlspecialchars($this->name ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
                 'sort' => static::defaultSort,
-                'published' => $this->published,
+                'published' => $this->published->value,
                 'showCompl' => static::defaultShowCompl,
         );
 
@@ -215,7 +215,7 @@ class TaskList extends AbstractTaskList
             'id' => $this->id ?? '',
             'name' => htmlspecialchars($this->name ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
             'sort' => $this->sorting,
-            'published' => $this->published,
+            'published' => $this->published->value,
             'showCompl' => $this->isShowCompleted ? 1 : 0,
             'showNotes' => $this->isShowNotes ? 1 : 0,
             'hidden' => $this->isHidden ? 1 : 0,
@@ -225,7 +225,7 @@ class TaskList extends AbstractTaskList
 
     function toPublicJsonApiArray(): array
     {
-        return $this->published === self::ACCESS_PRIVATE ? [] : $this->toJsonApiArray(true);
+        return $this->published === TaskListAccess::Private ? [] : $this->toJsonApiArray(true);
     }
 }
 
@@ -288,7 +288,7 @@ class AlltasksList extends AbstractTaskList
             'id' => -1,
             'name' => htmlspecialchars(__('alltasks')),
             'sort' => $this->sorting,
-            'published' => 0,
+            'published' => TaskListAccess::Private->value,
             'showCompl' => $this->isShowCompleted ? 1 : 0,
             'showNotes' => 0,
             'hidden' => $this->isHidden ? 1 : 0,
