@@ -43,11 +43,11 @@ final class UserAccountSettings {
         return $extra['apppasswords'];
     }
 
-    static function exitError(string $error) {
-        ErrorApiResponse::exitWithMessage($error, 200);
+    static function sendError(string $error) {
+        ErrorApiResponse::sendWithMessage($error, 200);
     }
 
-    static function exitOk(bool $saved = true, ?string $message = null, ?array $additional = null) {
+    static function sendOk(bool $saved = true, ?string $message = null, ?array $additional = null) {
         $data = [
             'ok' => true,
             'saved' => $saved ? 1 : 0,
@@ -60,57 +60,68 @@ final class UserAccountSettings {
                 $data[$k] = $v;
             }
         }
-        (new JsonApiResponse($data))->exit();
+        (new JsonApiResponse($data))->send();
     }
 
     static function editName(string $name)
     {
         $errPrefix = __("cantChange", false, __("name"));
         if ($name === static::$user->name) {
-            static::exitOk(false, __("nothingToChange"));
+            static::sendOk(false, __("nothingToChange"));
+            return;
         }
         if (!static::$user->setName($name, $error)) {
-            static::exitError($errPrefix. " ". $error);
+            static::sendError($errPrefix. " ". $error);
+            return;
         }
         $userRepo = new UserRepo(DBConnection::instance());
         $userRepo->updateUserProperties(static::$user);
         MTTVars::$user = static::$user->name;
-        static::exitOk();
+        static::sendOk();
+        return;
     }
 
     static function editUsername(string $username)
     {
         $errPrefix = __("cantChange", false, __("username"));
         if ($username === static::$user->username) {
-            static::exitOk(false, __("nothingToChange"));
+            static::sendOk(false, __("nothingToChange"));
+            return;
         }
         if (!static::$user->setUsername($username, $error)) {
-            static::exitError($errPrefix. " ". $error);
+            static::sendError($errPrefix. " ". $error);
+            return;
         }
         $userRepo = new UserRepo(DBConnection::instance());
         if (!$userRepo->canSaveUser(static::$user, $error)) {
-            static::exitError($errPrefix. " ". $error);
+            static::sendError($errPrefix. " ". $error);
+            return;
         }
         $userRepo->updateUserProperties(static::$user);
         MTTVars::$username = static::$user->username;
-        static::exitOk();
+        static::sendOk();
+        return;
     }
 
     static function editEmail(string $email)
     {
         $errPrefix = __("cantChange", false, __("email"));
         if ($email === static::$user->email) {
-            static::exitOk(false, __("nothingToChange"));
+            static::sendOk(false, __("nothingToChange"));
+            return;
         }
         if (!static::$user->setEmail($email, $error)) {
-            static::exitError($errPrefix. " ". $error);
+            static::sendError($errPrefix. " ". $error);
+            return;
         }
         $userRepo = new UserRepo(DBConnection::instance());
         if (!$userRepo->canSaveUser(static::$user, $error)) {
-            static::exitError($errPrefix. " ". $error);
+            static::sendError($errPrefix. " ". $error);
+            return;
         }
         $userRepo->updateUserProperties(static::$user);
-        static::exitOk();
+        static::sendOk();
+        return;
     }
 
     static function editPassword(
@@ -123,20 +134,24 @@ final class UserAccountSettings {
     {
         $errPrefix = __("cantChange", false, __("password"));
         if ($newpassword !== $newpassword2) {
-            static::exitError($errPrefix. " ". __("wrongConfirmPassword"));
+            static::sendError($errPrefix. " ". __("wrongConfirmPassword"));
+            return;
         }
         if ($newpassword === '') {
-            static::exitError($errPrefix. " ". __("emptyValue"));
+            static::sendError($errPrefix. " ". __("emptyValue"));
+            return;
         }
         if (!isPasswordEqualsToHash($password, static::$user->pwhash)) {
-            static::exitError($errPrefix. " ". __("invalidPassword"));
+            static::sendError($errPrefix. " ". __("invalidPassword"));
+            return;
         }
         static::$user->setPassword($newpassword);
         $userRepo = new UserRepo(DBConnection::instance());
         $userRepo->updateUserProperties(static::$user);
         MTTVars::$userPwToken = static::$user->pwtoken;
         $_SESSION['sign'] = sessionSignature(static::$user->pwtoken); # to keep session logged
-        static::exitOk();
+        static::sendOk();
+        return;
     }
 
     static function createAppPassword(string $name)
@@ -164,14 +179,16 @@ final class UserAccountSettings {
 
         $msg = __('apppassword_created', true);
         $msg = sprintf($msg, "<b>". htmlspecialchars($newPass). "</b>");
-        static::exitOk(true, $msg, ['isHtmlMsg'=>true]);
+        static::sendOk(true, $msg, ['isHtmlMsg'=>true]);
+        return;
     }
 
     static function revokeAppPassword(string $uuid)
     {
         $errPrefix = __("cantChange", false, __("appPassword"));
         if ($uuid === '') {
-            static::exitError($errPrefix. " ". __("emptyValue"));
+            static::sendError($errPrefix. " ". __("emptyValue"));
+            return;
         }
         $extra = static::getExtra() ?? [];
         $passwords = static::getAppPasswords() ?? [];
@@ -183,13 +200,15 @@ final class UserAccountSettings {
             return true;
         });
         if (count($passwords) === $count) {
-            static::exitError($errPrefix. " ". __("nothingToChange"));
+            static::sendError($errPrefix. " ". __("nothingToChange"));
+            return;
         }
         $extra['apppasswords'] = $passwords;
         $json = json_encode($extra, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $db = DBConnection::instance();
         $db->ex("UPDATE {$db->prefix}users SET extra=? WHERE id=?", [$json, userId()]);
-        static::exitOk();
+        static::sendOk();
+        return;
     }
 }
 

@@ -256,6 +256,11 @@ class ErrorApiResponse extends JsonApiResponse
     {
         (new static($errorMessage, $code))->exit();
     }
+
+    static function sendWithMessage(string $errorMessage, int $code = 500): void
+    {
+        (new static($errorMessage, $code))->send();
+    }
 }
 
 /**
