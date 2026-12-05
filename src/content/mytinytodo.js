@@ -2220,7 +2220,7 @@ function tabSelect(elementOrId)
             'prevList':prevList
         });
     }
-    const newTitle = curList.nameText + ' - ' + mtt.options.title;
+    const newTitle = curList.nameText + ' - ' + mtt.options.username;
     const isFirstLoad = flag.firstLoad;
     //replaceHistoryState( 'list', { list:id }, mtt.urlForList(curList), newTitle );
     updateHistoryState( { list:id }, mtt.urlForList(curList, isFirstLoad), newTitle );
@@ -2367,7 +2367,7 @@ function viewTask(id)
     switchSelectTasksMode(false);
     mtt.pageSet('taskviewer');
     const hash = '#list/' + (curList.id == -1 ? 'alltasks' : curList.id) + '/task/' + item.id;
-    updateHistoryState({ task: item.id, list: item.listId }, hash, item.titleText + ' - ' + curList.nameText + ' - ' + mtt.options.title);
+    updateHistoryState({ task: item.id, list: item.listId }, hash, item.titleText + ' - ' + curList.nameText + ' - ' + mtt.options.username);
 }
 
 
@@ -4004,7 +4004,7 @@ function showExtensionSettings(ext, callback, reload)
         if (callback) callback();
         if (!reload) {
             mtt.pageSet('ajax','settings');
-            const newTitle = `${ext} - ${mtt.lang.get('set_header')} - ${mtt.options.title}`;
+            const newTitle = `${ext} - ${mtt.lang.get('set_header')}`;
             replaceHistoryState('extSettings', { extSettings:true, ext:ext }, mtt.urlForExtSettings(ext), newTitle );
         }
     });

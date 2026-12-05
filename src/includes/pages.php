@@ -79,7 +79,7 @@ function jsOptions()
         "token" => htmlspecialchars(access_token()),
         "me" => htmlspecialchars(username() ?? ''),          # logged-in username (may be empty for guest)
         "username" => htmlspecialchars($requestedUsername),  # the user who owns the requested lists
-        "title" => get_unsafe_mttinfo('title'),
+        "title" => get_unsafe_mttinfo('title'),              # probably not used in js, left for compatibility
         "mttUrl" => get_mttinfo('mtt_uri'),
         "homeUrl" => $homeUrl,
         "apiUrl" =>  htmlspecialchars(apiMakeUrl('')),
@@ -373,24 +373,26 @@ function handleControlPanel(string $page, string $argument)
     }
 
     static $pages = [
-        'general' => 'cp-general.php',
-        'users' => 'cp-users.php',
-        'backup' => 'cp-backup.php',
-        'extensions' => 'cp-extensions.php',
-        'ext-settings' => 'cp-ext-settings.php',
-        'css' => 'cp-css.php',
-        'updater' => 'cp-updater.php',
-        'add-user' => 'cp-add-user.php',
-        'edit-user' => 'cp-edit-user.php',
-        'delete-user' => 'cp-delete-user.php',
+        'general' => ['cp-general.php', 'set_general'],
+        'users' => ['cp-users.php', 'set_users'],
+        'backup' => ['cp-backup.php', 'set_backup'],
+        'extensions' => ['cp-extensions.php', 'set_extensions'],
+        'ext-settings' => ['cp-ext-settings.php', 'set_extensions'],
+        'css' => ['cp-css.php', 'set_customcss'],
+        'updater' => ['cp-updater.php', 'set_updater'],
+        'add-user' => ['cp-add-user.php', 'set_adduser'],
+        'edit-user' => ['cp-edit-user.php', 'set_edituser'],
+        'delete-user' => ['cp-delete-user.php', 'set_deleteuser'],
     ];
     if (!isset($pages[$page])) {
         return page_404();
     }
+    [$file, $titleKey] = $pages[$page];
     MTTVars::$settingsPage = 'controlpanel/'. $page;
-    MTTVars::$settingsPageFile = MTTINC. 'settings/'. $pages[$page];
+    MTTVars::$settingsPageFile = MTTINC. 'settings/'. $file;
     MTTVars::$settingsPageArgument = $argument;
-    //TODO: need to set page title in html head
+    # TODO: need to set better title for ext-settings
+    MTTVars::$pageTitle = __($titleKey) . ' - ' . __('a_controlpanel');
     require_once(MTTINC. 'settings/procs.php');
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         # in Demo mode we do nothing
@@ -413,15 +415,17 @@ function handleUserSettings(string $page)
         return page_403();
     }
     static $pages = [
-        'general' => 'user-general.php',
-        'account' => 'user-account.php',
-        'notifications' => 'user-notifications.php',
+        'general' => ['user-general.php', 'set_general'],
+        'account' => ['user-account.php', 'set_account'],
+        'notifications' => ['user-notifications.php', 'set_notifications'],
     ];
     if (!isset($pages[$page])) {
         return page_404();
     }
+    [$file, $titleKey] = $pages[$page];
     MTTVars::$settingsPage = 'settings/'. $page;
-    MTTVars::$settingsPageFile = MTTINC. 'settings/'. $pages[$page];
+    MTTVars::$settingsPageFile = MTTINC. 'settings/'. $file;
+    MTTVars::$pageTitle = __($titleKey) . ' - ' . __('a_settings');
     require_once(MTTINC. 'settings/procs.php');
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         # in Demo mode we do nothing

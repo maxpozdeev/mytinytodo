@@ -7,7 +7,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-  <title><?php mttinfo('title'); ?></title>
+  <title><?php mttinfo('document_title'); ?></title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <link rel="icon" type="image/png" sizes="192x192" href="<?php mttinfo('theme_url'); ?>images/icon-192.png">
   <link rel="apple-touch-icon" type="image/png" sizes="192x192" href="<?php mttinfo('theme_url'); ?>images/icon-192.png">

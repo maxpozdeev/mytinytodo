@@ -392,6 +392,8 @@ function get_unsafe_mttinfo(string $v)
         case 'title':
             $info['title'] = (Config::get('title') != '') ? Config::get('title') : __('My Tiny Todolist');
             return $info['title'];
+        case 'document_title':
+            return MTTVars::$pageTitle !== '' ? MTTVars::$pageTitle : get_unsafe_mttinfo('title');
         case 'version':
             $info['version'] = MTTVersion::VERSION;
             return $info['version'];

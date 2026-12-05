@@ -13,6 +13,7 @@ class MTTVars {
     static string $settingsPage = '';
     static ?string $settingsPageFile = null;
     static string $settingsPageArgument = '';
+    static string $pageTitle = '';          # page-specific title for the html <title> tag
     static bool $isRtl = false;
     static ?string $forcedLang = null;
     static string $mailerLastError = '';
@@ -34,6 +35,7 @@ class MTTVars {
         self::$settingsPage = '';
         self::$settingsPageFile = null;
         self::$settingsPageArgument = '';
+        self::$pageTitle = '';
         self::$isRtl = false;
         self::$forcedLang = null;
         self::$mailerLastError = '';

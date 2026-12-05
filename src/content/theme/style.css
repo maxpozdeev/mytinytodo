@@ -1123,6 +1123,7 @@ li.task-row.task-completed .task-note-block .task-note { text-decoration:line-th
 textarea.form-input.inmax {
   height:280px;
   font-size:13px;
+  line-height:1.2rem;
   font-family: ui-monospace,Consolas,"SF Mono",Menlo,"Liberation Mono",monospace;
   white-space: pre;
   padding: 5px;
