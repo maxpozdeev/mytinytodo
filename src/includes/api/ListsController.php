@@ -95,7 +95,7 @@ class ListsController extends ApiController {
         }
 
         $list = $this->access->checkAndGetListForRead($id);
-        $isOwner = canWriteToList($list);
+        $isOwner = $this->access->canWriteToList($list);
         if ($isOwner)
             $this->response->data = $list->toJsonApiArray();
         else

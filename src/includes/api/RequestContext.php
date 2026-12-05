@@ -17,7 +17,7 @@ final class RequestContext
     public function __construct(
         private readonly ApiRequest $request,
         private readonly ?ApplicationContext $app, # TODO: Optional yet, for tests.
-        private readonly ?int $viewerUserId,
+        private readonly ?int $viewerUserId,       # smth like userId(false), null - if not logged
         private readonly ?string $viewerUsername,
         private readonly bool $isLogged,
         private readonly bool $needAuth,

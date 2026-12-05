@@ -83,7 +83,7 @@ class TagsController extends ApiController {
         }
 
         $list = $this->access->checkAndGetListForRead($listId);
-        if (canWriteToList($list) || canCreateInList($list)) {
+        if ($this->access->canWriteToList($list) || $this->access->canCreateInList($list)) {
             $this->response->data = $tagRepo->getSuggestions($listId, (int)$list->userId, $prefix, 8);
             return;
         }

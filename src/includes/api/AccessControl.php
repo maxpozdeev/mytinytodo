@@ -150,9 +150,7 @@ final class AccessControl
         return true;
     }
 
-    // below are copies of global procs from functions.php
-    // canReadList, canWriteToList, canCreateInList, canEditTask
-
+    // canReadList is a copy of canReadList from functions.php
 
     private function canReadList(TaskList $list, string $feedKey = ''): bool
     {
@@ -174,7 +172,7 @@ final class AccessControl
         return false;
     }
 
-    private function canWriteToList(AbstractTaskList $list): bool
+    public function canWriteToList(AbstractTaskList $list): bool
     {
         if ($list->id === null || $list->userId === null)
             return false;
@@ -182,7 +180,7 @@ final class AccessControl
             && $this->context->viewerUserId() === $list->userId;
     }
 
-    private function canCreateInList(TaskList $list): bool
+    public function canCreateInList(TaskList $list): bool
     {
         if (!$this->context->isLogged())
             return false;

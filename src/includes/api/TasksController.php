@@ -178,7 +178,7 @@ class TasksController extends ApiController {
             return;
         }
         $list = $this->access->checkAndGetListForCreate($listId);
-        $isOwner = canWriteToList($list);
+        $isOwner = $this->access->canWriteToList($list);
         $authorId = $isOwner ? (int)$list->userId : (int)userId();
         $authorUsername = (string)(username() ?? '');
         if ($action == 'newFull') {
@@ -501,7 +501,7 @@ class TasksController extends ApiController {
         }
         $list = $this->access->checkAndGetListForRead($task->listId);
         $this->access->checkTaskForEdit($task, $list);
-        $isOwner = canWriteToList($list);
+        $isOwner = $this->access->canWriteToList($list);
 
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {
