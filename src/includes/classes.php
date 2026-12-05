@@ -11,10 +11,31 @@
  */
 final class MTTDateTimeFormatter
 {
-    public function __construct(
-        private readonly ConfigDictionary $config,
-        private readonly Lang $lang
-    ) {
+    /** Date-only format from config, e.g. "j M Y". */
+    private readonly string $formatDateOnly;
+    /** Date format with the configured time suffix, e.g. "j M Y H:i". */
+    private readonly string $formatWithTime;
+    private readonly bool $showTime;
+
+    private readonly array $monthsLong;
+    private readonly array $monthsShort;
+
+    /** @var array<string, string> */
+    private array $monthFormatCache = [];
+
+    public function __construct(ConfigDictionary $config, Lang $lang)
+    {
+        $this->formatDateOnly = (string)$config->get('dateformat');
+        $this->showTime = (bool)$config->get('showtime');
+        $timeSuffix = (int)$config->get('clock') === 12 ? 'g:i A' : 'H:i';
+        $this->formatWithTime = $this->formatDateOnly. ' '. $timeSuffix;
+        $this->monthsLong = (array)$lang->get('months_long');
+        $this->monthsShort = (array)$lang->get('months_short');
+        if (count($this->monthsLong) < 12 || count($this->monthsShort) < 12) {
+            throw new InvalidArgumentException(
+                "Language month names must contain at least 12 entries (months_long, months_short)"
+            );
+        }
     }
 
     /**
@@ -27,10 +48,7 @@ final class MTTDateTimeFormatter
 
     public function timestampToDatetime(int $timestamp, bool $forceTime = false): string
     {
-        $format = $this->config->get('dateformat');
-        if ($forceTime || $this->config->get('showtime')) {
-            $format .= ' '. ((int)$this->config->get('clock') === 12 ? 'g:i A' : 'H:i');
-        }
+        $format = ($forceTime || $this->showTime) ? $this->formatWithTime : $this->formatDateOnly;
         return $this->formatTime($format, $timestamp);
     }
 
@@ -39,8 +57,6 @@ final class MTTDateTimeFormatter
      */
     public function formatDate3(string $format, int $year, int $month, int $day): string
     {
-        $monthsLong = $this->lang->get('months_long');
-        $monthsShort = $this->lang->get('months_short');
         $century = (int)(100 * floor($year / 100)); // ...1900, 2000, 2100...
         if ($century === 2000) {
             $shortYear = $year < $century + 10 ? '0'. ($year - $century) : $year - $century;
@@ -51,8 +67,8 @@ final class MTTDateTimeFormatter
         return strtr($format, array(
             'Y' => (string)$year,
             'y' => (string)$shortYear,
-            'F' => $monthsLong[$month - 1],
-            'M' => $monthsShort[$month - 1],
+            'F' => $this->monthsLong[$month - 1],
+            'M' => $this->monthsShort[$month - 1],
             'n' => (string)$month,
             'm' => $month < 10 ? '0'. $month : (string)$month,
             'd' => $day < 10 ? '0'. $day : (string)$day,
@@ -60,23 +76,37 @@ final class MTTDateTimeFormatter
         ));
     }
 
+    /**
+     * Format a timestamp using a PHP date() format with localized month names.
+     *
+     * PHP's date() always emits English month names for F and M, so those
+     * placeholders are replaced ("escaped") with %1 and %2 before calling
+     * date(). This keeps date() from inserting English names into the output;
+     * afterwards the placeholders are replaced with the localized months_long
+     * and months_short values. The numeric month is obtained by prepending
+     * "n," to the escaped format and splitting it off the result.
+     *
+     * Formats without F/M skip the escaping and go straight to date(), which
+     * avoids the extra strtr/explode/strtr work in the common case.
+     */
     public function formatTime(string $format, int $timestamp = 0): string
     {
-        if ($timestamp == 0) {
+        if ($timestamp === 0) {
             $timestamp = time();
         }
-        $newformat = strtr($format, array('F'=>'%1', 'M'=>'%2'));
-        $adate = explode(',', date('n,'.$newformat, $timestamp), 2);
-        $s = $adate[1];
-        if ($newformat != $format) {
-            $am = (int)$adate[0];
-            $ml = $this->lang->get('months_long');
-            $ms = $this->lang->get('months_short');
-            $F = $ml[$am-1];
-            $M = $ms[$am-1];
-            $s = strtr($s, array('%1'=>$F, '%2'=>$M));
+        # Fast path: no language month names are needed.
+        if (false === strpos($format, 'F') && false === strpos($format, 'M')) {
+            return date($format, $timestamp);
         }
-        return $s;
+        # Escape F/M with placeholders so date() does not emit English month names.
+        $newformat = $this->monthFormatCache[$format] ??= strtr($format, array('F'=>'%1', 'M'=>'%2'));
+        # n - Numeric representation of a month, without leading zeros
+        $adate = explode(',', date('n,'. $newformat, $timestamp), 2);
+        $m = (int)$adate[0] - 1; # month index
+        return strtr($adate[1], array(
+            '%1' => $this->monthsLong[$m],
+            '%2' => $this->monthsShort[$m],
+        ));
     }
 }
 
