@@ -8,9 +8,9 @@
 
 final class ApiApplication
 {
-    public const MTT_API_ENDPOINT_OWNER_GENERAL = 0;
-    public const MTT_API_ENDPOINT_OWNER_EXTENSION = 1;
-    public const MTT_API_ENDPOINT_OWNER_CONTROLPANEL = 2;
+    public const API_OWNER_GENERAL = 0;      #
+    public const API_OWNER_EXTENSION = 1;    # Marks the method was added by an extension
+    public const API_OWNER_CONTROLPANEL = 2; # Marks the method is used in control panel and admin rights are required
 
     public function __construct(
         private readonly ApplicationContext $app
@@ -123,7 +123,7 @@ final class ApiApplication
                     $endpoint = '/ext/'. $instance::bundleId. $endpoint;
                     foreach ($methods as $k => &$v) {
                         // Mark as extension method
-                        $v[3] = self::MTT_API_ENDPOINT_OWNER_EXTENSION;
+                        $v[3] = self::API_OWNER_EXTENSION;
                     }
                     $endpoints[$endpoint] = $methods;
                 }
@@ -172,23 +172,25 @@ final class ApiApplication
 
             $class = $classDescr[0];
             $classMethod = $classDescr[1];
-            $endpointOwner = $classDescr[3] ?? self::MTT_API_ENDPOINT_OWNER_GENERAL;
+            $endpointOwner = $classDescr[3] ?? self::API_OWNER_GENERAL;
 
             if (!is_subclass_of($class, ApiController::class)) {
                 return new ErrorApiResponse("Incorrect controller class", 500);
             }
 
-            if (self::MTT_API_ENDPOINT_OWNER_EXTENSION === $endpointOwner) {
+            if (self::API_OWNER_EXTENSION === $endpointOwner) {
+                # $classDescr[2] = true marks method as public (for guests and users)
+                # if not set - only logged users can use it
                 if (false == ($classDescr[2] ?? false)) {
                     $access->checkWriteAccess();
                 }
             }
-            else if (self::MTT_API_ENDPOINT_OWNER_CONTROLPANEL === $endpointOwner) {
+            else if (self::API_OWNER_CONTROLPANEL === $endpointOwner) {
                 $access->checkAdminAccess();
             }
 
             $args = array_slice($m, 1);
-            if (self::MTT_API_ENDPOINT_OWNER_EXTENSION === $endpointOwner) {
+            if (self::API_OWNER_EXTENSION === $endpointOwner) {
                 $args = isset($m[1]) ? [$m[1]] : [];
             }
 
@@ -240,7 +242,7 @@ class ControlPanelApiController
             foreach ($endpoints as $endpoint => $methods) {
                 $endpoint = '/cp'. $endpoint;
                 foreach ($methods as $k => &$v) {
-                    $v[3] = ApiApplication::MTT_API_ENDPOINT_OWNER_CONTROLPANEL;
+                    $v[3] = ApiApplication::API_OWNER_CONTROLPANEL;
                 }
                 $a[$endpoint] = $methods;
             }
