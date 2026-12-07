@@ -9,7 +9,8 @@ class ExtSettingsController extends ApiController {
      */
     function get(string $ext): void
     {
-        $this->access->checkWriteAccess();
+        if (!$this->context->isLogged() || !is_admin())
+            throw new AccessDeniedException();
 
         /** @var ?MTTExtensionSettingsInterface $instance */
         $instance = $this->extInstance($ext);
@@ -69,7 +70,8 @@ EOD;
      */
     function put(string $ext): void
     {
-        $this->access->checkWriteAccess();
+        if (!$this->context->isLogged() || !is_admin())
+            throw new AccessDeniedException();
 
         /** @var ?MTTExtensionSettingsInterface $instance */
         $instance = $this->extInstance($ext);
