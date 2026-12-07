@@ -199,7 +199,7 @@ class TasksController extends ApiController {
      */
     function delete(): void
     {
-        $this->access->checkWriteAccess();
+        $this->access->checkLoggedIn();
         $tasks = $this->getRequestedTasks();
         if ($tasks === null) {
             return;
@@ -226,7 +226,7 @@ class TasksController extends ApiController {
      */
     function patch(): void
     {
-        $this->access->checkWriteAccess();
+        $this->access->checkLoggedIn();
         $tasks = $this->getRequestedTasks();
         if ($tasks === null) {
             return;
@@ -617,7 +617,7 @@ class TasksController extends ApiController {
             $isOwner = $this->access->canWriteToList($list);
         }
         else {
-            $this->access->checkWriteAccess();
+            $this->access->checkLoggedIn();
         }
         $t = array(
             'title' => trim( $this->req->jsonBody['title'] ?? '' ),
@@ -646,8 +646,7 @@ class TasksController extends ApiController {
      */
     function postPreviewNote(): void
     {
-        if (!is_logged())
-            throw new AccessDeniedException();
+        $this->access->checkLoggedIn();
         $note = $this->req->jsonBody['note'] ?? '';
         if (!is_string($note)) {
             $this->response->errorJsonContent("Malformed field: `note`", 400);
@@ -666,7 +665,7 @@ class TasksController extends ApiController {
         $curList = (int) ($this->req->jsonBody['list'] ?? 0);
         $curLater = (int) ($this->req->jsonBody['later'] ?? 0);
 
-        $this->access->checkWriteAccess(); # need to be logged
+        $this->access->checkLoggedIn();
         $this->access->checkReadAccess($curList);
 
         /** @var array{listId:int|string,later:int|null}[] */

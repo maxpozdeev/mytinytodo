@@ -182,7 +182,7 @@ final class ApiApplication
                 # $classDescr[2] = true marks method as public (for guests and users)
                 # if not set - only logged users can use it
                 if (false == ($classDescr[2] ?? false)) {
-                    $access->checkWriteAccess();
+                    $access->checkLoggedIn();
                 }
             }
             else if (self::API_OWNER_CONTROLPANEL === $endpointOwner) {

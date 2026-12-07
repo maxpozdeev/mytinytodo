@@ -51,7 +51,7 @@ class ListsController extends ApiController {
      */
     function post(): void
     {
-        $this->access->checkWriteAccess();
+        $this->access->checkLoggedIn();
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {
             case 'order': $this->response->data = $this->changeListOrder(userId()); break; //compatibility
@@ -67,7 +67,7 @@ class ListsController extends ApiController {
      */
     function put(): void
     {
-        $this->access->checkWriteAccess();
+        $this->access->checkLoggedIn();
         $action = $this->req->jsonBody['action'] ?? '';
         switch ($action) {
             case 'order': $this->response->data = $this->changeListOrder(userId()); break;

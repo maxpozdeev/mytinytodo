@@ -29,6 +29,15 @@ final class AccessControl
     }
 
     /**
+     * Ensure that the current user is logged in.
+     */
+    public function checkLoggedIn(): void
+    {
+        if (!$this->context->isLogged())
+            throw new AccessDeniedException();
+    }
+
+    /**
      * Check read access to a real list or to the virtual all tasks list (-1).
      */
     public function checkReadAccess(int $listId): void
