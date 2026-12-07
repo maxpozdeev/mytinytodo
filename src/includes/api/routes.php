@@ -58,8 +58,8 @@ return [
         'POST' => [ AuthController::class , 'postAction' ],
     ],
     '/ext-settings/(.+)' => [
-        'GET'     => [ ExtSettingsController::class , 'get' ],
-        'PUT'     => [ ExtSettingsController::class , 'put' ],
-        'POST'    => [ ExtSettingsController::class , 'put' ], //compatibility
+        'GET'     => [ ExtSettingsController::class , 'get', false, ApiApplication::MTT_API_ENDPOINT_OWNER_CONTROLPANEL ],
+        'PUT'     => [ ExtSettingsController::class , 'put', false, ApiApplication::MTT_API_ENDPOINT_OWNER_CONTROLPANEL ],
+        'POST'    => [ ExtSettingsController::class , 'put', false, ApiApplication::MTT_API_ENDPOINT_OWNER_CONTROLPANEL ], //compatibility
     ]
 ];

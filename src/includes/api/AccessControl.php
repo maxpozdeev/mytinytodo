@@ -20,6 +20,15 @@ final class AccessControl
     }
 
     /**
+     * Ensure that the current user is the administrator.
+     */
+    public function checkAdminAccess(): void
+    {
+        if (!$this->context->isAdmin())
+            throw new AccessDeniedException();
+    }
+
+    /**
      * Check read access to a real list or to the virtual all tasks list (-1).
      */
     public function checkReadAccess(int $listId): void

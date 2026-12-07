@@ -184,9 +184,7 @@ final class ApiApplication
                 }
             }
             else if (self::MTT_API_ENDPOINT_OWNER_CONTROLPANEL === $endpointOwner) {
-                if (!is_logged() || !is_admin()) {
-                    throw new AccessDeniedException();
-                }
+                $access->checkAdminAccess();
             }
 
             $args = array_slice($m, 1);

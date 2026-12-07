@@ -80,11 +80,19 @@ final class RequestContext
         return $this->viewerUsername;
     }
 
+    // copy of global is_logged()
     public function isLogged(): bool
     {
         return $this->isLogged;
     }
 
+    // copy of global is_admin()
+    public function isAdmin(): bool
+    {
+        return $this->isLogged && $this->viewerUserId === 1;
+    }
+
+    // like global need_auth()
     public function needAuth(): bool
     {
         return $this->needAuth;

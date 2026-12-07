@@ -443,14 +443,3 @@ function handleUserSettings(string $page)
     require_once(MTT_THEME_PATH. 'footer.php');
 }
 
-
-function isLoggedUserArea() : bool
-{
-    if (!is_logged())
-        return false;
-    if (MTTVars::$requestedUserId == 0)
-        return true;
-    if (MTTVars::$requestedUserId == userId())
-        return true;
-    return false;
-}
